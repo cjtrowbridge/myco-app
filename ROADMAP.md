@@ -28,7 +28,7 @@ A rows belong to this app. M references describe the upstream library roadmap at
 | A15 | Edit and fit a recorded video to a budget | A14 | Selected codecs and devices | Planned · encode time, heat and memory |
 | A16 | Repeat the reference operations in independent applications | A09, A10 | M13 terminal demonstration | Waiting · public API parity |
 | A17 | Decide which advanced communication modes are viable | A10, A13 | M14–M16 as applicable | Research · individual negative conclusions valid |
-| A18 | Qualify a declared release scope on actual devices | A03, A07, A12, A15, A16 | M17 for stable library claims | [Delivery plan](plans/current/2026-12-31-01-04-09_android-directory.md) · [Android development checks](journal/android-updates.md) · release pending |
+| A18 | Qualify a declared release scope on actual devices | A03, A07, A12, A15, A16 | M17 for stable library claims | [Delivery plan](plans/past/2026-12-31-01-04-09_android-directory.md) · [Android development checks](journal/android-updates.md) · release pending |
 
 This sequence separates local profile access from network readiness. A10 can proceed alongside publication work when its own prerequisites hold. A17 is outside the critical path. Include each research dependency only when claiming that capability. An early, explicitly scoped preview can collect evidence without representing completion of A18.
 

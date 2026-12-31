@@ -7,3 +7,9 @@ Ran the canonical build with verification. Five feasible artifacts passed. On th
 Observe `adb logcat -s MycoUpdate:I` during cold launch, opening Settings, tapping Check for updates, leaving and reopening Settings. The device reported startup, settings, manual and settings in order. All four completed with No public release found. The accessible Settings control showed the installed code and that result. The app remained interactive.
 
 No APK was published. A newer release, corrupt download, signer mismatch, installer prompt and in-app upgrade remain untested. ADB replacement verifies a different path. GitHub checks use the direct development exception. No onion-only claim applies to this build.
+
+## Direct repository delivery supersedes the release check
+
+At the owner's direction, follow Apparat and stmpck. Each check downloads the raw APK from main and compares SHA-256 against the installed APK. The prompt now precedes installation. See [development updates](../docs/android.md) for network cost and publication steps.
+
+All five feasible targets passed verification. Commit 9c5f181 includes build 63018301 signed with the previous development identity. The public raw APK matched the local 4,866,603 bytes exactly, SHA-256 5cac783f76a658153e0b3744a87704e5d1f835cc83a9b170132c66b2e33d25cd. Installed the downloaded copy over the previous build via ADB on Pixel 4a. Cold launch, entering Settings and manual check each logged No newer build. Next test a newer signed build through the installer and verify state retention. Rejection and cancellation remain unqualified.

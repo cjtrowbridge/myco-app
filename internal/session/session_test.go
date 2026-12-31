@@ -38,3 +38,45 @@ func TestNAV001Rotation(t *testing.T) {
 		t.Fatal("did not return to newest")
 	}
 }
+
+func TestLocalSend(t *testing.T) {
+	var s State
+	s.Open("a")
+	d := s.Drafts["a"]
+	d.Text = "  "
+	if s.Send() {
+		t.Fatal("blank send")
+	}
+	d.Text = "First"
+	s.Switch(Feed)
+	if s.Send() {
+		t.Fatal("sent from another tab")
+	}
+	s.Switch(Chats)
+	if !s.Send() || s.Send() || d.Text != "" || d.Scroll != -1 {
+		t.Fatal("send or retry")
+	}
+	s.Open("b")
+	if len(s.Sent["b"]) != 0 || len(s.Sent["a"]) != 1 || s.Sent["a"][0] != "First" {
+		t.Fatal("crossed conversations")
+	}
+}
+func TestListsAndSwipes(t *testing.T) {
+	var s State
+	s.Lists[Chats] = List{Query: " fERN ", Filter: 1}
+	if !s.Lists[Chats].Matches(1, "Fern Rivera") || s.Lists[Chats].Matches(2, "Fern") || s.Lists[Chats].Matches(1, "Mika") || !s.Lists[Feed].Matches(2, "Mika") {
+		t.Fatal("search and filter")
+	}
+	for _, want := range []Tab{Feed, Profile, Settings, Settings} {
+		s.Switch(s.Adjacent(1))
+		if s.Tab != want {
+			t.Fatal(s.Tab)
+		}
+	}
+	for _, want := range []Tab{Profile, Feed, Chats, Chats} {
+		s.Switch(s.Adjacent(-1))
+		if s.Tab != want {
+			t.Fatal(s.Tab)
+		}
+	}
+}

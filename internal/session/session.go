@@ -1,6 +1,8 @@
 // Package session owns local sample navigation. Nothing is sent or persisted.
 package session
 
+import "strings"
+
 type Tab int
 
 const (
@@ -22,6 +24,8 @@ type State struct {
 	Selected string
 	Drafts   map[string]*Draft
 	Missing  bool
+	Sent     map[string][]string
+	Lists    [2]List
 }
 
 func (s *State) Switch(t Tab) { s.Tab = t }
@@ -59,4 +63,31 @@ func (d *Draft) Move(delta, limit int) {
 	if d.Scroll >= limit {
 		d.Scroll = -1
 	}
+}
+
+type List struct {
+	Query                       string
+	Searching, Options, Reverse bool
+	Filter, Scroll              int
+}
+
+func (l List) Matches(kind int, text string) bool {
+	return (l.Filter == 0 || l.Filter == kind) && strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(l.Query)))
+}
+
+func (s *State) Send() bool {
+	d := s.Drafts[s.Selected]
+	if s.Tab != Chats || d == nil || strings.TrimSpace(d.Text) == "" {
+		return false
+	}
+	if s.Sent == nil {
+		s.Sent = make(map[string][]string)
+	}
+	s.Sent[s.Selected] = append(s.Sent[s.Selected], d.Text)
+	d.Text, d.Scroll = "", -1
+	return true
+}
+
+func (s State) Adjacent(step int) Tab {
+	return min(Settings, max(Chats, s.Tab+Tab(step)))
 }

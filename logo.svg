@@ -1,32 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
-  <title id="title">Myco — smiling fly agaric with a tiny leaf</title>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Myco — fly agaric and a forest of connected roots</title>
   <defs>
-    <linearGradient id="cap" x2=".3" y2="1">
-      <stop stop-color="#ff8363"/><stop offset=".55" stop-color="#fc4845"/><stop offset="1" stop-color="#cd2442"/>
+    <radialGradient id="forest" cy=".42" r=".63">
+      <stop stop-color="#24594d"/><stop offset="1" stop-color="#0b282d"/>
+    </radialGradient>
+    <linearGradient id="cap" x2=".2" y2="1">
+      <stop stop-color="#ff9965"/><stop offset=".65" stop-color="#e85738"/><stop offset="1" stop-color="#bd3929"/>
     </linearGradient>
-    <linearGradient id="cream" x2="0" y2="1">
-      <stop stop-color="#f5b57d"/><stop offset=".52" stop-color="#fff3cc"/><stop offset="1" stop-color="#ffdfa3"/>
-    </linearGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="256"/></clipPath>
+    <g id="roots" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#73cbb0" stroke-width="10" d="M256 353 Q213 401 167 391 T92 360 L-5 376 M167 391 L132 437 105 508 M92 360 Q59 318 65 265 L35 217 0 202 M65 265 L103 217 100 162 135 113 120 54 M135 113 L181 87 200 0"/>
+      <path stroke="#55a48f" stroke-width="6" d="M219 381 L206 441 172 479 172 519 M206 441 L132 437 66 427 M92 360 L32 329 -7 331 M65 265 L-4 278 M35 217 L55 157 35 100 M55 157 L100 162 M181 87 L219 111 256 86 M181 87 L143 39 M219 111 L234 49 256 31 M167 391 L157 344 103 318 65 265 M103 318 L92 360"/>
+      <g fill="#b1e6bd">
+        <circle cx="92" cy="360" r="12"/><circle cx="167" cy="391" r="10"/>
+        <circle cx="65" cy="265" r="10"/><circle cx="100" cy="162" r="11"/>
+        <circle cx="181" cy="87" r="9"/><circle cx="206" cy="441" r="9"/>
+      </g>
+    </g>
   </defs>
-  <g stroke="#302039" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <path fill="#74d2aa" d="M184 421Q68 445 53 342Q125 342 184 421Z"/>
-    <path fill="#4aaf8c" d="M326 427Q341 333 453 330Q446 428 326 427Z"/>
-    <path fill="url(#cap)" d="M37 257C32 182 141 49 247 43C358 36 466 166 475 239C486 314 372 332 261 333C147 338 41 328 37 257Z"/>
-    <path fill="#ffb180" d="M51 275C72 219 425 198 465 257C471 293 402 332 257 336C122 340 62 313 51 275Z"/>
-    <path fill="url(#cream)" d="M178 248C170 313 108 367 145 420C180 469 329 468 366 416C404 362 344 307 331 243Q257 229 178 248Z"/>
+  <g clip-path="url(#disc)">
+    <circle cx="256" cy="256" r="256" fill="url(#forest)"/>
+    <use xlink:href="#roots"/><use xlink:href="#roots" transform="translate(512 0) scale(-1 1)"/>
+    <path fill="none" stroke="#91d7b2" stroke-width="9" d="M256 0V86 M256 363V457 L227 490 219 520 M256 457 L289 491 296 516"/>
+    <path fill="#9edeac" d="M228 372Q138 379 120 295Q210 291 228 372M284 369Q286 284 386 292Q363 376 284 369"/>
+    <g stroke="#102e2b" stroke-width="12" stroke-linejoin="round">
+      <path fill="url(#cap)" d="M92 244C107 203 159 113 248 111C329 109 390 187 419 235C446 282 339 301 257 301C172 303 73 289 92 244Z"/>
+      <path fill="#f3bf83" d="M96 258C146 221 367 208 416 250C399 298 167 325 96 258Z"/>
+      <path fill="#fff0cc" d="M226 240Q224 272 199 295L220 300C214 336 181 373 220 384Q258 395 292 383C331 370 292 333 291 299L313 292Q285 268 284 237Z"/>
+    </g>
+    <g fill="#fff3d7">
+      <ellipse cx="243" cy="149" rx="29" ry="15"/>
+      <ellipse cx="168" cy="191" rx="20" ry="13" transform="rotate(-36 168 191)"/>
+      <ellipse cx="319" cy="177" rx="22" ry="14" transform="rotate(32 319 177)"/>
+      <circle cx="257" cy="202" r="13"/><circle cx="370" cy="214" r="9"/><circle cx="133" cy="228" r="8"/>
+    </g>
+    <path fill="none" stroke="#c48c57" stroke-width="6" stroke-linecap="round" d="M228 299Q256 309 285 298 M245 324L240 355"/>
   </g>
-  <g fill="#fff5d9" transform="rotate(-4 256 200)">
-    <ellipse cx="252" cy="101" rx="51" ry="29"/>
-    <ellipse cx="135" cy="168" rx="33" ry="22" transform="rotate(-35 135 168)"/>
-    <ellipse cx="368" cy="159" rx="38" ry="25" transform="rotate(32 368 159)"/>
-    <ellipse cx="229" cy="192" rx="24" ry="18"/>
-    <circle cx="420" cy="213" r="11"/>
-  </g>
-  <g fill="#302039">
-    <ellipse cx="208" cy="335" rx="13" ry="19"/><ellipse cx="304" cy="335" rx="13" ry="19"/>
-  </g>
-  <g fill="white"><circle cx="204" cy="329" r="5"/><circle cx="300" cy="329" r="5"/></g>
-  <g fill="#ff907c"><ellipse cx="185" cy="363" rx="18" ry="10"/><ellipse cx="327" cy="363" rx="18" ry="10"/></g>
-  <path d="M239 357Q255 382 273 357" fill="none" stroke="#302039" stroke-width="10" stroke-linecap="round"/>
-  <path fill="#ffcf60" d="M405 52Q409 82 439 87Q410 91 405 123Q399 91 371 87Q400 82 405 52Z"/>
 </svg>

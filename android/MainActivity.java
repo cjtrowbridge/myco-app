@@ -1,7 +1,8 @@
 package org.ebe.host;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.view.MotionEvent;
+import android.view.inputmethod.InputMethodManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -34,18 +35,19 @@ public class MainActivity extends Activity implements Host {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(background);
         // Both siblings must use the same safe rectangle for drawing and hit testing.
-        // Older Android versions fit the decor themselves. The draft dialog owns its IME.
+        // Older Android versions fit the decor themselves. The editor shares the same safe area.
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets edges = insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
                 return insets;
             });
         }
         root.addView(game);
         root.addView(controls);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setContentView(root);
         root.requestApplyInsets();
         updates = new DevUpdates(this);
@@ -54,41 +56,114 @@ public class MainActivity extends Activity implements Host {
     public void check(String reason) {
         runOnUiThread(()->updates.check(reason));
     }
-    public void reset(long width,long height){
+    private float startX, startY;
+    private boolean tracking, swallowed;
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            startX = e.getX();
+            startY = e.getY();
+            tracking = true;
+            swallowed = false;
+        }
+        if (swallowed) return true;
+        if (e.getPointerCount() != 1) tracking = false;
+        if (tracking && (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP)) {
+            float dx = e.getX()-startX, dy = Math.abs(e.getY()-startY);
+            float density = getResources().getDisplayMetrics().density;
+            if (dy > 18*density && dy > Math.abs(dx)) tracking = false;
+            if (tracking && Math.abs(dx) > Math.max(56*density, 2*dy)) {
+                // Cancel the original target so lifting a swipe never clicks a button.
+                MotionEvent cancel = MotionEvent.obtain(e);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+                swallowed = true;
+                Mobilegame.action(dx < 0 ? "next" : "previous", "");
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    public void reset(long width,long height,String fields){
         runOnUiThread(()->{
-            controls.removeAllViews();
+            for(int i=controls.getChildCount()-1; i>=0; i--) {
+                android.view.View child=controls.getChildAt(i);
+                if (child instanceof EditText) {
+                    if (fields.contains("|"+child.getTag()+"|")) continue;
+                    if (child.hasFocus()) getSystemService(InputMethodManager.class)
+                        .hideSoftInputFromWindow(child.getWindowToken(),0);
+                }
+                controls.removeViewAt(i);
+            }
             back=false;
             sx=controls.getWidth()/(float)width;
             sy=controls.getHeight()/(float)height;
         });
     }
+
+    private void editor(String id,String text,FrameLayout.LayoutParams params) {
+        EditText existing=controls.findViewWithTag(id);
+        if (existing!=null) {
+            existing.setLayoutParams(params);
+            return;
+        }
+        boolean search=id.startsWith("query:");
+        EditText field=new EditText(this);
+        field.setTag(id);
+        field.setSingleLine(true);
+        field.setTextSize(16);
+        field.setTextColor(Color.WHITE);
+        field.setHintTextColor(0xffb2bed6);
+        field.setHint(search ? "Search "+id.substring(6) : "Message");
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(140)});
+        field.setText(text);
+        field.setSelection(text.length());
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){Mobilegame.action(id,s.toString());}
+        });
+        controls.addView(field,params);
+        if (search) {
+            field.requestFocus();
+            field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,0));
+        }
+    }
+
     public void button(String id,String label,long x,long y,long width,long height){
         runOnUiThread(()->{
-            Button button=new Button(this);
-            button.setBackgroundColor(Color.TRANSPARENT);
-            button.setContentDescription(label);
-            button.setOnClickListener(view->Mobilegame.action(id,""));
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(Math.round(width*sx),Math.round(height*sy));
             params.leftMargin=Math.round(x*sx);
             params.topMargin=Math.round(y*sy);
+            if (id.startsWith("draft:") || id.startsWith("query:")) {
+                editor(id,label,params);
+                return;
+            }
+            Button button=new Button(this);
+            button.setBackgroundColor(Color.TRANSPARENT);
+            button.setContentDescription(label);
+            if(id.equals("search") || id.equals("options")){
+                button.setPadding(0,0,0,0);
+                button.setTextSize(22);
+                button.setText(id.equals("search") ? "🔍" : "🗄️");
+            }
+            button.setOnClickListener(view->{
+                Mobilegame.action(id,"");
+                if (id.equals("send")) {
+                    for(int i=0;i<controls.getChildCount();i++){
+                        android.view.View child=controls.getChildAt(i);
+                        if(child instanceof EditText && child.getTag().toString().startsWith("draft:")){
+                            EditText input=(EditText)child;
+                            if(!input.getText().toString().trim().isEmpty()) input.setText("");
+                        }
+                    }
+                }
+            });
             controls.addView(button,params);
             if(id.equals("back")) back=true;
-        });
-    }
-    public void edit(String id,String text){
-        runOnUiThread(()->{
-            EditText field=new EditText(this);
-            field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(140)});
-            field.setText(text);
-            field.setSelection(text.length());
-            field.setHint("Write a sample message");
-            AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Local draft").setView(field)
-                .setPositiveButton("Keep draft",(d,w)->Mobilegame.action("draft:"+id,field.getText().toString()))
-                .setNegativeButton("Cancel",null).create();
-            field.requestFocus();
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            dialog.show();
         });
     }
     @Override public void onBackPressed(){if(back) Mobilegame.action("back","");else moveTaskToBack(true);}

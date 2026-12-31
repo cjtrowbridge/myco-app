@@ -23,20 +23,21 @@ type Game struct {
 	session.State
 	Controls []Control
 	// The Android host mirrors the current controls and supplies a native draft editor.
-	Sync          func([]Control, int, int)
-	Edit          func(string, string)
-	Actions       chan Action
-	w, h, focus   int
-	dragID        ebiten.TouchID
-	dragging      bool
-	dragY         int
-	scrollLimit   int
-	hidden        string
-	large         bool
-	width, height int
-	dirty         bool
-	logo          *ebiten.Image
-	faces         map[int]font.Face
+	Sync           func([]Control, int, int)
+	Field          string
+	startX, startY int
+	Actions        chan Action
+	w, h, focus    int
+	dragID         ebiten.TouchID
+	dragging       bool
+	dragY          int
+	scrollLimit    int
+	hidden         string
+	large          bool
+	width, height  int
+	dirty          bool
+	logo           *ebiten.Image
+	faces          map[int]font.Face
 }
 
 func NewGame() *Game { return &Game{Actions: make(chan Action, 16), dirty: true, focus: -1} }
@@ -53,7 +54,28 @@ func (g *Game) Layout(w, h int) (int, int) {
 	return w * 2, h * 2
 }
 func (g *Game) activate(a Action) {
+	if strings.HasPrefix(a.ID, "draft:") {
+		id := strings.TrimPrefix(a.ID, "draft:")
+		if d := g.Drafts[id]; d != nil && utf8.RuneCountInString(a.Text) <= 140 {
+			d.Text = a.Text
+		}
+		return
+	}
 	g.dirty = true
+	if strings.HasPrefix(a.ID, "query:") {
+		if a.ID == "query:"+session.Names[g.Tab] {
+			a.ID = "find"
+		} else {
+			return
+		}
+	}
+	if a.ID == "next" || a.ID == "previous" {
+		step := 1
+		if a.ID == "previous" {
+			step = -1
+		}
+		a.ID = session.Names[g.Adjacent(step)]
+	}
 	if a.ID == "update-status" {
 		g.updateStatus = a.Text
 		return
@@ -63,6 +85,7 @@ func (g *Game) activate(a Action) {
 		return
 	}
 	g.focus = -1
+	g.Field = ""
 	g.dragging = false
 	for i, name := range session.Names {
 		if name == a.ID {
@@ -79,12 +102,35 @@ func (g *Game) activate(a Action) {
 		g.Missing = g.hidden != ""
 	case "large":
 		g.large = !g.large
-	case "edit":
-		if d := g.Drafts[g.Selected]; d != nil {
-			d.Editing = true
-			if g.Edit != nil {
-				g.Edit(g.Selected, d.Text)
+	case "send":
+		if g.Send() {
+			g.Field = "draft:" + g.Selected
+		}
+	case "search", "options", "sort", "filter", "query", "find":
+		if g.Tab > session.Feed {
+			return
+		}
+		l := &g.Lists[g.Tab]
+		l.Scroll = 0
+		switch a.ID {
+		case "search":
+			l.Searching = !l.Searching
+			if !l.Searching {
+				l.Query = ""
+			} else {
+				g.Field = "query"
 			}
+		case "options":
+			l.Options = !l.Options
+		case "sort":
+			l.Reverse = !l.Reverse
+		case "filter":
+			l.Filter = (l.Filter + 1) % 3
+		case "query":
+			g.Field = "query"
+		case "find":
+			l.Query = a.Text
+			g.Field = "query"
 		}
 	case "remove":
 		if g.Selected == "" {
@@ -96,11 +142,9 @@ func (g *Game) activate(a Action) {
 		g.hidden = ""
 		g.Missing = false
 	default:
-		if strings.HasPrefix(a.ID, "draft:") {
-			id := strings.TrimPrefix(a.ID, "draft:")
-			if d := g.Drafts[id]; d != nil && utf8.RuneCountInString(a.Text) <= 140 {
-				d.Text = a.Text
-			}
+
+		if a.ID == "edit" {
+			g.Field = "draft:" + g.Selected
 			return
 		}
 		for _, c := range chats {
@@ -124,7 +168,7 @@ done:
 	if g.width != g.w || g.height != g.h {
 		g.dirty = true
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && g.Tab == session.Chats && g.Selected != "" && !g.Drafts[g.Selected].Editing {
+	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && g.Tab == session.Chats && g.Selected != "" && g.Field == "" {
 		if g.Tab == session.Chats && g.Selected != "" {
 			g.activate(Action{ID: "back"})
 		}
@@ -138,9 +182,33 @@ done:
 	}
 	x, y := ebiten.CursorPosition()
 	tap := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
-	if ids := inpututil.AppendJustPressedTouchIDs(nil); len(ids) > 0 {
-		x, y = ebiten.TouchPosition(ids[0])
-		tap = true
+	if ids := inpututil.AppendJustPressedTouchIDs(nil); len(ids) > 0 && !g.dragging {
+		g.dragID = ids[0]
+		x, y = ebiten.TouchPosition(g.dragID)
+		g.startX, g.startY, g.dragY = x/2, y/2, y/2
+		g.dragging = true
+	}
+	if g.dragging {
+		if inpututil.IsTouchJustReleased(g.dragID) {
+			x, y = inpututil.TouchPositionInPreviousTick(g.dragID)
+			g.dragging = false
+			dx, dy := x/2-g.startX, y/2-g.startY
+			if g.Sync == nil && max(dx, -dx) > max(55, 2*max(dy, -dy)) {
+				if dx < 0 {
+					g.activate(Action{ID: "next"})
+				} else {
+					g.activate(Action{ID: "previous"})
+				}
+			} else if max(dx, -dx) < 10 && max(dy, -dy) < 10 {
+				tap = true
+			}
+		} else {
+			_, pos := ebiten.TouchPosition(g.dragID)
+			if g.startY >= 172 && g.startY < g.h-96 || g.Tab == session.Feed && g.startY >= 172 {
+				g.scroll(g.dragY - pos/2)
+			}
+			g.dragY = pos / 2
+		}
 	}
 	if tap && g.Sync == nil {
 		for _, b := range g.Controls {
@@ -150,47 +218,46 @@ done:
 			}
 		}
 	}
-	if g.Tab == session.Chats && g.Selected != "" {
-		d := g.Drafts[g.Selected]
-		if g.dragging {
-			if inpututil.IsTouchJustReleased(g.dragID) {
-				g.dragging = false
-			} else {
-				_, pos := ebiten.TouchPosition(g.dragID)
-				d.Move(g.dragY-pos/2, g.scrollLimit)
-				g.dragY = pos / 2
-			}
-		} else if ids := inpututil.AppendJustPressedTouchIDs(nil); len(ids) > 0 && y/2 >= 180 && y/2 < g.h-116 {
-			g.dragID = ids[0]
-			g.dragY = y / 2
-			g.dragging = true
+	_, dy := ebiten.Wheel()
+	if dy != 0 {
+		g.scroll(-int(dy * 32))
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyPageUp) {
+		g.scroll(-68)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyPageDown) {
+		g.scroll(68)
+	}
+	if g.Sync == nil && g.Field != "" && g.focus < 0 {
+		var value *string
+		if g.Field == "query" {
+			value = &g.Lists[g.Tab].Query
+		} else if d := g.Drafts[g.Selected]; d != nil {
+			value = &d.Text
 		}
-		_, dy := ebiten.Wheel()
-		if dy != 0 {
-			d.Move(-int(dy*32), g.scrollLimit)
-			g.dirty = true
-		}
-		if inpututil.IsKeyJustPressed(ebiten.KeyPageUp) {
-			d.Move(-68, g.scrollLimit)
-		}
-		if inpututil.IsKeyJustPressed(ebiten.KeyPageDown) {
-			d.Move(68, g.scrollLimit)
-		}
-		if d.Editing && g.Edit == nil && g.focus < 0 {
-			before := d.Text
-			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && len(before) > 0 {
-				_, n := utf8.DecodeLastRuneInString(before)
-				d.Text = before[:len(before)-n]
+		if value != nil {
+			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && len(*value) > 0 {
+				_, n := utf8.DecodeLastRuneInString(*value)
+				*value = (*value)[:len(*value)-n]
 			}
 			for _, r := range ebiten.AppendInputChars(nil) {
-				if utf8.RuneCountInString(d.Text) < 140 {
-					d.Text += string(r)
+				if utf8.RuneCountInString(*value) < 140 {
+					*value += string(r)
 				}
 			}
-			if before != d.Text {
-				g.dirty = true
+			if g.Field == "query" {
+				g.Lists[g.Tab].Scroll = 0
 			}
 		}
 	}
 	return nil
+}
+
+func (g *Game) scroll(delta int) {
+	if g.Tab == session.Feed {
+		l := &g.Lists[g.Tab]
+		l.Scroll = min(g.scrollLimit, max(0, l.Scroll+delta))
+	} else if g.Tab == session.Chats && g.Selected != "" {
+		g.Drafts[g.Selected].Move(delta, g.scrollLimit)
+	}
 }

@@ -5,13 +5,13 @@ import (
 	"github.com/cjtrowbridge/myco-app/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/mobile"
+	"strings"
 )
 
 type Host interface {
 	Check(reason string)
-	Reset(width, height int)
+	Reset(width, height int, field string)
 	Button(id, label string, x, y, w, h int)
-	Edit(id, text string)
 }
 
 var game *ui.Game
@@ -19,13 +19,18 @@ var game *ui.Game
 func Start(host Host) {
 	game = ui.NewGame()
 	game.Sync = func(list []ui.Control, w, h int) {
-		host.Reset(w, h)
+		field := ""
+		for _, b := range list {
+			if strings.HasPrefix(b.ID, "query:") || strings.HasPrefix(b.ID, "draft:") {
+				field += "|" + b.ID + "|"
+			}
+		}
+		host.Reset(w, h, field)
 		for _, b := range list {
 			r := b.Bounds
 			host.Button(b.ID, b.Name, r.Min.X, r.Min.Y, r.Dx(), r.Dy())
 		}
 	}
-	game.Edit = host.Edit
 	game.Check = host.Check
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)
 	mobile.SetGame(game)

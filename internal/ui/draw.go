@@ -174,15 +174,7 @@ func (g *Game) Draw(dst *ebiten.Image) {
 			}
 		}
 	case session.Feed:
-		c.label("Feed", x, 158, -28, w, white)
-		c.box(x, 183, w, 208, panel)
-		c.dot(x+35, 218, 19, mint)
-		c.label("F", x+30, 224, -16, 30, bg)
-		c.label("Fern Rivera", x+66, 216, -17, w-80, white)
-		c.label("Field journal  /  Today", x+66, 236, 13, w-80, muted)
-		c.label("After the rain", x+18, 280, -23, w-28, white)
-		c.label("The amanitas are back under the birches.", x+18, 313, 15, w-30, white)
-		c.label("Follow the north trail to the stream.", x+18, 339, 15, w-30, white)
+		c.feed(x, w)
 	case session.Profile:
 		c.label("My Profile", x, 158, -28, w, white)
 		c.mark(x, 183, 108)
@@ -217,14 +209,29 @@ func (g *Game) Draw(dst *ebiten.Image) {
 	}
 }
 func (c canvas) list(x, w int) {
-	c.label("Chats", x, 158, -28, w, white)
-	c.label("CONVERSATIONS", x, 199, -12, w, mint)
+	top := c.heading("Chats", x, w)
+	l := c.Lists[session.Chats]
 	i := 0
-	for _, a := range chats {
+	for n := range chats {
+		j := n
+		if l.Reverse {
+			j = len(chats) - 1 - n
+		}
+		a := chats[j]
+		s := a.preview
+		if sent := c.Sent[a.id]; len(sent) > 0 {
+			s = "You: " + sent[len(sent)-1]
+		}
+		if d := c.Drafts[a.id]; d != nil && d.Text != "" {
+			s = "Draft: " + d.Text
+		}
+		if !l.Matches(j+1, a.title+" "+s) {
+			continue
+		}
 		if c.hidden == a.id {
 			continue
 		}
-		y := 214 + i*94
+		y := top + i*94
 		i++
 		fill := panel
 		if c.Selected == a.id {
@@ -236,17 +243,17 @@ func (c canvas) list(x, w int) {
 		c.label(a.initial, x+38-5*len(a.initial), y+48, -16, 35, bg)
 		c.label(a.title, x+73, y+34, -17, w-133, white)
 		c.label(a.when, x+w-56, y+33, 13, 55, muted)
-		s := a.preview
-		if d := c.Drafts[a.id]; d != nil && d.Text != "" {
-			s = "Draft: " + d.Text
-		}
 		c.label(s, x+73, y+60, 14, w-83, muted)
 		c.button(a.id, a.title+", "+s, x, y, w, 84)
 	}
+	if i == 0 && !c.Missing {
+		c.label("No matching chats", x, top+35, 16, w, muted)
+	}
 	if c.Missing {
-		c.label("Chat unavailable.", x, 348, 15, w, peach)
-		c.label("Restore sample", x, 390, -15, w, mint)
-		c.button("restore", "Restore sample chat", x, 360, w, 48)
+		y := top + i*94
+		c.label("Chat unavailable.", x, y+25, 15, w, peach)
+		c.label("Restore sample", x, y+68, -15, w, mint)
+		c.button("restore", "Restore sample chat", x, y+38, w, 48)
 	}
 }
 func (c canvas) detail(x, w int) {
@@ -267,6 +274,8 @@ func (c canvas) detail(x, w int) {
 	if a.id == "club" {
 		history = []string{"Mika: Good morning, everyone!", "Morning!", "Fern: The creek is running.", "Did you see the little bridge?", "Mika: Yes, just past the pines.", "Mika: Walk this morning?", "Count me in.", "Fern: I can bring a field guide.", "Great! Where should we meet?", "Mika: Meet at the north trail?"}
 	}
+	sampleCount := len(history)
+	history = append(history, c.Sent[a.id]...)
 	bottom := c.h - 116
 	c.scrollLimit = max(0, len(history)*68-(bottom-180))
 	if bottom > 180 {
@@ -276,7 +285,7 @@ func (c canvas) detail(x, w int) {
 			bx := x
 			fill := panel
 			bw := min(310, w-14)
-			if i%2 == 1 {
+			if i >= sampleCount || i%2 == 1 {
 				bx = x + w - bw
 				fill = blue
 			}
@@ -285,19 +294,11 @@ func (c canvas) detail(x, w int) {
 		}
 	}
 	y := c.h - 96
-	c.box(x, y, w, 56, panel)
-	s := d.Text
-	col := white
-	if s == "" {
-		s = "Write a local draft…"
-		col = muted
-	}
-	if d.Editing {
-		c.box(x, y+54, w, 2, mint)
-	}
-	c.label(s, x+14, y+35, 16, w-30, col)
-	c.button("edit", "Edit draft for "+a.title+", "+s, x, y, w, 56)
-	c.label("Sample only  ·  No messages sent", x, c.h-14, 13, w, muted)
+	c.field("edit", d.Text, "Message", x, y, w-82)
+	c.box(x+w-74, y, 74, 56, blue)
+	c.label("Send", x+w-58, y+35, -16, 56, white)
+	c.button("send", "Send sample message", x+w-74, y, 74, 56)
+	c.label("Sample only  ·  Messages stay on this device", x, c.h-14, 13, w, muted)
 }
 
 // Small, resolution-independent tab marks. Labels remain visible.

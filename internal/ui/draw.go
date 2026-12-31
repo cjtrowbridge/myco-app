@@ -111,16 +111,6 @@ func (c canvas) button(id, name string, x, y, w, h int) {
 	c.Controls = append(c.Controls, Control{id, name, r})
 }
 
-type chat struct {
-	id, title, preview, when, initial string
-	tint                              ink
-}
-
-var chats = []chat{
-	{"fern", "Fern Rivera", "Those little red caps are back!", "10:42", "F", mint},
-	{"club", "Field Notes", "Mika: Meet at the north trail?", "09:18", "FN", peach},
-}
-
 func (g *Game) Draw(dst *ebiten.Image) {
 	c := canvas{g, dst}
 	dst.Fill(bg)
@@ -195,6 +185,12 @@ func (g *Game) Draw(dst *ebiten.Image) {
 			c.button("check", "Check for updates. Build "+g.updateStatus, x, 342, w, 78)
 		}
 	}
+	c.indicator()
+	ready := g.AtTop(g.scrollLimit) && g.refresh.Started.IsZero()
+	if ready != g.canPull && g.PullEnabled != nil {
+		g.canPull = ready
+		g.PullEnabled(ready)
+	}
 	c.toolbar()
 	if g.dirty || g.width != g.w || g.height != g.h {
 		g.width, g.height = g.w, g.h
@@ -212,39 +208,43 @@ func (c canvas) list(x, w int) {
 	top := c.heading("Chats", x, w)
 	l := c.Lists[session.Chats]
 	i := 0
-	for n := range chats {
+	for n := range c.content.Chats {
 		j := n
 		if l.Reverse {
-			j = len(chats) - 1 - n
+			j = len(c.content.Chats) - 1 - n
 		}
-		a := chats[j]
-		s := a.preview
-		if sent := c.Sent[a.id]; len(sent) > 0 {
+		a := c.content.Chats[j]
+		tint := mint
+		if j == 1 {
+			tint = peach
+		}
+		s := a.History[len(a.History)-1]
+		if sent := c.Sent[a.ID]; len(sent) > 0 {
 			s = "You: " + sent[len(sent)-1]
 		}
-		if d := c.Drafts[a.id]; d != nil && d.Text != "" {
+		if d := c.Drafts[a.ID]; d != nil && d.Text != "" {
 			s = "Draft: " + d.Text
 		}
-		if !l.Matches(j+1, a.title+" "+s) {
+		if !l.Matches(j+1, a.Title+" "+s) {
 			continue
 		}
-		if c.hidden == a.id {
+		if c.hidden == a.ID {
 			continue
 		}
 		y := top + i*94
 		i++
 		fill := panel
-		if c.Selected == a.id {
+		if c.Selected == a.ID {
 			fill = blue
 		}
 		c.box(x, y, w, 84, fill)
-		c.box(x, y, 3, 84, a.tint)
-		c.dot(x+38, y+42, 22, a.tint)
-		c.label(a.initial, x+38-5*len(a.initial), y+48, -16, 35, bg)
-		c.label(a.title, x+73, y+34, -17, w-133, white)
-		c.label(a.when, x+w-56, y+33, 13, 55, muted)
+		c.box(x, y, 3, 84, tint)
+		c.dot(x+38, y+42, 22, tint)
+		c.label(a.Initial, x+38-5*len(a.Initial), y+48, -16, 35, bg)
+		c.label(a.Title, x+73, y+34, -17, w-133, white)
+		c.label(a.When, x+w-56, y+33, 13, 55, muted)
 		c.label(s, x+73, y+60, 14, w-83, muted)
-		c.button(a.id, a.title+", "+s, x, y, w, 84)
+		c.button(a.ID, a.Title+", "+s, x, y, w, 84)
 	}
 	if i == 0 && !c.Missing {
 		c.label("No matching chats", x, top+35, 16, w, muted)
@@ -257,31 +257,35 @@ func (c canvas) list(x, w int) {
 	}
 }
 func (c canvas) detail(x, w int) {
-	a := chats[0]
-	if c.Selected == chats[1].id {
-		a = chats[1]
+	var a session.Conversation
+	for _, item := range c.content.Chats {
+		if item.ID == c.Selected {
+			a = item
+			break
+		}
 	}
-	d := c.Drafts[a.id]
-	c.label("‹ Back", x, 153, -16, 79, mint)
-	c.button("back", "Back to chats", x, 119, 78, 50)
-	c.label(a.title, x+74, 154, -18, w-135, white)
+	if a.ID == "" {
+		return
+	}
+	d := c.Drafts[a.ID]
+	shift := c.refresh.Height
+	c.label("‹ Back", x, 153+shift, -16, 79, mint)
+	c.button("back", "Back to chats", x, 119+shift, 78, 50)
+	c.label(a.Title, x+74, 154+shift, -18, w-135, white)
 	if c.hidden == "" {
-		c.label("Hide", x+w-49, 153, 14, 48, muted)
-		c.button("remove", "Hide chat", x+w-57, 119, 57, 50)
+		c.label("Hide", x+w-49, 153+shift, 14, 48, muted)
+		c.button("remove", "Hide chat", x+w-57, 119+shift, 57, 50)
 	}
-	c.box(x, 171, w, 1, line)
-	history := []string{"Look what I found by the creek.", "The little mushrooms?", "Yes! Right under the birches.", "I’ll bring my camera.", "Those little red caps are back!"}
-	if a.id == "club" {
-		history = []string{"Mika: Good morning, everyone!", "Morning!", "Fern: The creek is running.", "Did you see the little bridge?", "Mika: Yes, just past the pines.", "Mika: Walk this morning?", "Count me in.", "Fern: I can bring a field guide.", "Great! Where should we meet?", "Mika: Meet at the north trail?"}
-	}
+	c.box(x, 171+shift, w, 1, line)
+	history := a.History
 	sampleCount := len(history)
-	history = append(history, c.Sent[a.id]...)
+	history = append(history, c.Sent[a.ID]...)
 	bottom := c.h - 152
 	c.scrollLimit = max(0, len(history)*68-(bottom-180))
 	if bottom > 180 {
-		view := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, 360, (x+w)*2, bottom*2)).(*ebiten.Image)}
+		view := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, 360+2*shift, (x+w)*2, bottom*2)).(*ebiten.Image)}
 		for i, s := range history {
-			y := 180 + i*68 - d.Offset(c.scrollLimit)
+			y := 180 + shift + i*68 - d.Offset(c.scrollLimit)
 			bx := x
 			fill := panel
 			bw := min(310, w-14)

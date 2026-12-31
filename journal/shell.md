@@ -11,3 +11,9 @@ The canonical verification passed all five feasible artifacts and the session te
 Build 63019639 removed demo labels and added a check for UI copy. Android suppresses gestures begun while a swipe awaits a draw acknowledgment. It requests frames until that acknowledgment. Idle rendering stays on demand.
 
 Build 63019693 passed ten Python checks, Go verification and all five feasible targets. On the Pixel 4a, two quick 35 ms left swipes from Chats reached Profile. A neutral tap left the screen pixel-identical. The original occasional delayed transition did not reproduce reliably before the change, so timing on other phones remains open. Dragging the avatar moved the heading and posts together. Scrolling to the last card, switching to Feed and returning preserved the same screen. Dragging down restored the header. The post editor stayed visible above the toolbar and keyboard. Signed APK size remained 4,936,235 bytes.
+
+## Pull to refresh
+
+Build 63019973 passed all five feasible targets, ten Python checks and the session tests. The signed Android APK grew by 28,672 bytes to 4,964,907 bytes. The three bundled pages are read on demand during refresh. Session edits remain separate. Fast reads get one visible 650 ms turn. There is no remote synchronization.
+
+On Pixel 4a, drag down from a chat row. The row stays closed and the Android search and filter controls move with the canvas. Hold through a full reveal, release, then observe the arrow rotate and disappear. Swipe horizontally to Feed, My Profile and Settings and repeat. The first two refreshed and Settings remained stationary. Scroll Feed down, drag back to the beginning and check that it takes a new pull to refresh. Release a partial pull and verify the page returns without a spinner. Session tests cover retraction below threshold, repeat release, chat history position, invalid data retention and retry after an injected failure. Failure rendering was not exercised on hardware.

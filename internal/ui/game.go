@@ -7,7 +7,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"golang.org/x/image/font"
 	"image"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -18,10 +20,15 @@ type Control struct {
 type Action struct{ ID, Text string }
 
 type Game struct {
-	SwipeDrawn   func()
-	swipePending bool
-	Check        func(string)
-	updateStatus string
+	PullOffset         func(int)
+	PullEnabled        func(bool)
+	canPull, touchPull bool
+	refresh            session.Refresh
+	content            session.Content
+	SwipeDrawn         func()
+	swipePending       bool
+	Check              func(string)
+	updateStatus       string
 	session.State
 	Controls []Control
 	// The Android host mirrors the current controls and supplies a native draft editor.
@@ -29,7 +36,7 @@ type Game struct {
 	Field          string
 	writing        bool
 	postDraft      string
-	mine           []post
+	mine           []session.Post
 	cameraNotice   bool
 	startX, startY int
 	Actions        chan Action
@@ -46,7 +53,15 @@ type Game struct {
 	faces          map[int]font.Face
 }
 
-func NewGame() *Game { return &Game{Actions: make(chan Action, 16), dirty: true, focus: -1} }
+func NewGame() *Game {
+	g := &Game{Actions: make(chan Action, 16), dirty: true, focus: -1}
+	for tab := session.Chats; tab <= session.Profile; tab++ {
+		if g.content.Reload(tab) != nil && tab == g.Tab {
+			g.refresh = session.Refresh{Height: session.Reveal, Failed: true}
+		}
+	}
+	return g
+}
 func (g *Game) Layout(w, h int) (int, int) {
 	// Render at double logical resolution to keep text sharp on phone displays.
 	if w < 1 || h < 1 {
@@ -60,6 +75,34 @@ func (g *Game) Layout(w, h int) (int, int) {
 	return w * 2, h * 2
 }
 func (g *Game) activate(a Action) {
+	switch a.ID {
+	case "pull", "release", "cancel-pull", "refresh":
+		if !g.refresh.Started.IsZero() || g.Tab == session.Settings {
+			return
+		}
+		if a.ID == "cancel-pull" {
+			g.refresh = session.Refresh{}
+			g.dirty = true
+			return
+		}
+		if !g.AtTop(g.scrollLimit) && a.ID != "refresh" {
+			return
+		}
+		distance, _ := strconv.Atoi(a.Text)
+		if a.ID == "refresh" {
+			distance = session.Reveal * 2
+		}
+		before := g.refresh.Height
+		g.refresh.Pull(distance)
+		if a.ID == "pull" && before != g.refresh.Height && g.PullOffset != nil {
+			g.PullOffset(g.refresh.Height)
+		}
+		if a.ID != "pull" {
+			g.refresh.Release(time.Now(), g.Tab, g.content.Reload)
+			g.dirty = true
+		}
+		return
+	}
 	if a.ID == "post-text" {
 		g.postDraft = a.Text
 		return
@@ -99,10 +142,17 @@ func (g *Game) activate(a Action) {
 	g.Field = ""
 	g.cameraNotice = false
 	g.dragging = false
+	g.touchPull = false
+	if a.ID == "write" || a.ID == "back" || a.ID == "remove" || a.ID == "fern" || a.ID == "club" {
+		g.refresh = session.Refresh{}
+	}
 	for i, name := range session.Names {
 		if name == a.ID {
 			if session.Tab(i) == session.Settings && g.Tab != session.Settings && g.Check != nil {
 				g.Check("settings")
+			}
+			if g.Tab != session.Tab(i) {
+				g.refresh = session.Refresh{}
 			}
 			g.Switch(session.Tab(i))
 			return
@@ -119,7 +169,7 @@ func (g *Game) activate(a Action) {
 		g.Field = "post-text"
 	case "publish":
 		if g.Tab == session.Profile && g.writing && strings.TrimSpace(g.postDraft) != "" {
-			g.mine = append(g.mine, post{"Rowan", "Just now", "", g.postDraft, "", 1})
+			g.mine = append(g.mine, session.Post{Author: "Rowan", When: "Just now", Line1: g.postDraft, Kind: 1})
 			g.postDraft = ""
 			g.writing = false
 			g.Lists[session.Profile].Scroll = 0
@@ -176,9 +226,9 @@ func (g *Game) activate(a Action) {
 			g.Field = "draft:" + g.Selected
 			return
 		}
-		for _, c := range chats {
-			if a.ID == c.id && c.id != g.hidden {
-				g.Open(c.id)
+		for _, c := range g.content.Chats {
+			if a.ID == c.ID && c.ID != g.hidden {
+				g.Open(c.ID)
 				g.Missing = g.hidden != ""
 			}
 		}
@@ -194,6 +244,16 @@ func (g *Game) Update() error {
 		}
 	}
 done:
+	if !g.refresh.Started.IsZero() {
+		if g.refresh.Tick(time.Now()) {
+			ebiten.ScheduleFrame()
+		} else {
+			g.dirty = true
+		}
+	}
+	if g.Tab != session.Settings && inpututil.IsKeyJustPressed(ebiten.KeyF5) {
+		g.activate(Action{ID: "refresh"})
+	}
 	if g.width != g.w || g.height != g.h {
 		g.dirty = true
 	}
@@ -216,13 +276,16 @@ done:
 		x, y = ebiten.TouchPosition(g.dragID)
 		g.startX, g.startY, g.dragY = x/2, y/2, y/2
 		g.dragging = true
+		g.touchPull = g.Sync == nil && g.AtTop(g.scrollLimit) && g.startY >= 114 && g.startY < g.h-80
 	}
 	if g.dragging {
 		if inpututil.IsTouchJustReleased(g.dragID) {
 			x, y = inpututil.TouchPositionInPreviousTick(g.dragID)
 			g.dragging = false
 			dx, dy := x/2-g.startX, y/2-g.startY
-			if g.Sync == nil && max(dx, -dx) > max(55, 2*max(dy, -dy)) {
+			if g.touchPull && g.refresh.Height > 0 && g.refresh.Started.IsZero() && !g.refresh.Failed {
+				g.activate(Action{ID: "release", Text: strconv.Itoa(dy)})
+			} else if g.Sync == nil && max(dx, -dx) > max(55, 2*max(dy, -dy)) {
 				if dx < 0 {
 					g.activate(Action{ID: "next"})
 				} else {
@@ -232,8 +295,17 @@ done:
 				tap = true
 			}
 		} else {
-			_, pos := ebiten.TouchPosition(g.dragID)
-			if (g.startY >= 172 || g.Tab == session.Profile && g.startY >= 114) && g.startY < g.h-80 {
+			px, pos := ebiten.TouchPosition(g.dragID)
+			dx, dy := px/2-g.startX, pos/2-g.startY
+			if g.touchPull && dy > max(8, max(dx, -dx)) {
+				g.refresh.Pull(dy)
+			} else if g.touchPull && !g.refresh.Failed && g.refresh.Started.IsZero() {
+				g.refresh.Pull(0)
+				if dy < -8 {
+					g.touchPull = false
+				}
+			}
+			if (!g.touchPull || g.refresh.Height == 0) && (g.startY >= 172 || g.Tab == session.Profile && g.startY >= 114) && g.startY < g.h-80 {
 				g.scroll(g.dragY - pos/2)
 			}
 			g.dragY = pos / 2

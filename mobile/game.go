@@ -9,6 +9,8 @@ import (
 )
 
 type Host interface {
+	PullOffset(height int)
+	PullEnabled(enabled bool)
 	SwipeDrawn()
 	Check(reason string)
 	Reset(width, height int, field string)
@@ -32,6 +34,8 @@ func Start(host Host) {
 			host.Button(b.ID, b.Name, r.Min.X, r.Min.Y, r.Dx(), r.Dy())
 		}
 	}
+	game.PullOffset = host.PullOffset
+	game.PullEnabled = host.PullEnabled
 	game.SwipeDrawn = host.SwipeDrawn
 	game.Check = host.Check
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)

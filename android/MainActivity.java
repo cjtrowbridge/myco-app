@@ -66,6 +66,32 @@ public class MainActivity extends Activity implements Host {
     public void check(String reason) {
         runOnUiThread(()->updates.check(reason));
     }
+    private boolean pullEnabled, mayPull, pulling;
+    // During a drag, move the visible Android overlays with the canvas.
+    // Release rebuilds all hit targets once at their final positions.
+    public void pullOffset(long height) {
+        runOnUiThread(()->{
+            for(int i=0; i<controls.getChildCount(); i++) {
+                android.view.View child=controls.getChildAt(i);
+                if(child.getTag()==null) continue;
+                String id=child.getTag().toString();
+                if(id.equals("search") || id.equals("options") || id.startsWith("query:"))
+                    child.setTranslationY(height*sy);
+            }
+        });
+    }
+
+    public void pullEnabled(boolean enabled){
+        runOnUiThread(()->pullEnabled=enabled);
+    }
+
+    private void cancelTarget(MotionEvent event) {
+        MotionEvent cancel=MotionEvent.obtain(event);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+    }
+
     private float startX, startY;
     private boolean tracking, swallowed, swipePending;
 
@@ -87,22 +113,47 @@ public class MainActivity extends Activity implements Host {
             startX = e.getX();
             startY = e.getY();
             tracking = true;
+            float top=controls.getTop();
+            mayPull=pullEnabled && sy>0 && startY>=top+114*sy && startY<top+controls.getHeight()-80*sy;
+            pulling=false;
             // Ignore the entire overlapping gesture, even if its UP comes
             // after the tab changes. Never replay it against the new controls.
             swallowed = swipePending;
         }
         if (swallowed) return true;
-        if (e.getPointerCount() != 1) tracking = false;
+        if (e.getPointerCount()!=1 || action==MotionEvent.ACTION_CANCEL) {
+            tracking=mayPull=false;
+            if (pulling) {
+                pulling=false;
+                swallowed=true;
+                Mobilegame.action("cancel-pull","");
+                return true;
+            }
+        }
+        float downward=e.getY()-startY;
+        if (mayPull && !pulling) {
+            float slop=android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+            float sideways=Math.abs(e.getX()-startX);
+            if (downward < -slop || sideways>Math.max(slop,downward)) mayPull=false;
+            else if (downward>slop && downward>1.5f*sideways) {
+                cancelTarget(e);
+                pulling=true;
+                tracking=false;
+            }
+        }
+        if (pulling) {
+            boolean released=action==MotionEvent.ACTION_UP;
+            Mobilegame.action(released ? "release" : "pull", Integer.toString((int)(downward/sy)));
+            pulling=!released;
+            return true;
+        }
         if (tracking && (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP)) {
             float dx = e.getX()-startX, dy = Math.abs(e.getY()-startY);
             float density = getResources().getDisplayMetrics().density;
             if (dy > 18*density && dy > Math.abs(dx)) tracking = false;
             if (tracking && Math.abs(dx) > Math.max(56*density, 2*dy)) {
                 // Cancel the original target so lifting a swipe never clicks a button.
-                MotionEvent cancel = MotionEvent.obtain(e);
-                cancel.setAction(MotionEvent.ACTION_CANCEL);
-                super.dispatchTouchEvent(cancel);
-                cancel.recycle();
+                cancelTarget(e);
                 swallowed = true;
                 swipePending = true;
                 Mobilegame.action(dx < 0 ? "next" : "previous", "");
@@ -133,6 +184,7 @@ public class MainActivity extends Activity implements Host {
     private void editor(String id,String text,FrameLayout.LayoutParams params) {
         EditText existing=controls.findViewWithTag(id);
         if (existing!=null) {
+            existing.setTranslationY(0);
             existing.setLayoutParams(params);
             return;
         }
@@ -169,6 +221,7 @@ public class MainActivity extends Activity implements Host {
                 return;
             }
             Button button=new Button(this);
+            button.setTag(id);
             button.setBackgroundColor(Color.TRANSPARENT);
             button.setContentDescription(label);
             String emoji=null;

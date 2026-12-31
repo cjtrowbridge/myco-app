@@ -34,7 +34,8 @@ func (c canvas) field(id, value, hint string, x, y, w int) {
 
 func (c canvas) heading(title string, x, w int) int {
 	l := c.Lists[c.Tab]
-	c.label(title, x, 158, -28, w-112, white)
+	shift := c.refresh.Height
+	c.label(title, x, 158+shift, -28, w-112, white)
 	for i, id := range []string{"search", "options"} {
 		left := x + w - 108 + i*56
 		active := l.Searching
@@ -47,22 +48,22 @@ func (c canvas) heading(title string, x, w int) int {
 		if active {
 			fill = blue
 		}
-		c.box(left, 122, 52, 52, fill)
-		c.button(id, label, left, 122, 52, 52)
+		c.box(left, 122+shift, 52, 52, fill)
+		c.button(id, label, left, 122+shift, 52, 52)
 		if c.Sync == nil {
 			mid := left + 26
 			if i == 0 {
-				vector.StrokeCircle(c.dst, float32(2*mid-5), 290, 17, 5, white, true)
-				vector.StrokeLine(c.dst, float32(2*mid+7), 302, float32(2*mid+22), 317, 6, white, true)
+				vector.StrokeCircle(c.dst, float32(2*mid-5), float32(290+2*shift), 17, 5, white, true)
+				vector.StrokeLine(c.dst, float32(2*mid+7), float32(302+2*shift), float32(2*mid+22), float32(317+2*shift), 6, white, true)
 			} else {
 				for j := 0; j < 2; j++ {
-					c.box(mid-10, 136+j*13, 20, 11, white)
-					c.box(mid-4, 139+j*13, 8, 2, blue)
+					c.box(mid-10, 136+shift+j*13, 20, 11, white)
+					c.box(mid-4, 139+shift+j*13, 8, 2, blue)
 				}
 			}
 		}
 	}
-	top := 184
+	top := 184 + shift
 	if l.Searching {
 		c.field("query", l.Query, "Search "+title, x, top, w)
 		top += 64
@@ -87,31 +88,6 @@ func (c canvas) heading(title string, x, w int) int {
 	return top
 }
 
-type post struct {
-	author, when, title, line1, line2 string
-	kind                              int
-}
-
-var posts = []post{
-	{"Fern Rivera", "Today", "After the rain", "The red caps are back under the birches.", "Follow the north trail to the stream.", 1},
-	{"Mika Chen", "Today", "Saturday spore prints", "Bring a basket and a sheet of black paper.", "Meet at the field station at ten.", 2},
-	{"Jules Park", "Yesterday", "A log full of lanterns", "Tiny orange cups lit up the old oak.", "I counted thirty before I lost track.", 1},
-	{"Fern Rivera", "Monday", "Trail cleanup", "We’ll start at the footbridge at noon.", "I have spare gloves and bags.", 2},
-	{"Mika Chen", "Sunday", "Under the magnifier", "A drop of pond water, a little sunlight,", "and a whole world comes into focus.", 1},
-	{"Jules Park", "Saturday", "First chanterelles", "A little gold beside the mossy steps.", "I left them for the next walker.", 1},
-	{"Fern Rivera", "Friday", "A garden in a jar", "Our moss terrarium has a new resident.", "A fern unfurled beside the glass.", 1},
-	{"Jules Park", "Thursday", "Sketch walk", "Pack a pencil and a small notebook.", "We’ll draw the trees along the ridge.", 2},
-	{"Mika Chen", "Wednesday", "The tide line", "A ribbon of kelp along the beach", "marks how high the tide rose last night.", 1},
-	{"Fern Rivera", "Tuesday", "Seed swap", "Bring seeds to the library courtyard.", "There’s room for cuttings too.", 2},
-}
-
-var profileSamples = []post{
-	{"Rowan", "Today", "Creekside sketch", "A pair of red caps under a birch.", "I drew them before the rain came back.", 1},
-	{"Rowan", "Yesterday", "The quiet hour", "A wren was singing by the gate.", "I sat with my tea and listened.", 1},
-	{"Rowan", "Monday", "A map of small things", "I’m marking every stump on the trail.", "Each one has a tiny forest of its own.", 1},
-	{"Rowan", "Sunday", "A walk at dusk", "Meet at the park entrance at six.", "Bring a light for the walk home.", 2},
-}
-
 func (c canvas) profile(x, w int) {
 	bottom := c.h - 80
 	if c.writing {
@@ -122,14 +98,14 @@ func (c canvas) profile(x, w int) {
 		c.button("publish", "Post to profile", x+w-74, y, 74, 56)
 		bottom -= 68
 	}
-	c.stream(x, w, 114, bottom, profileSamples, c.mine)
+	c.stream(x, w, 114+c.refresh.Height, bottom, c.content.Profile, c.mine)
 }
 
 func (c canvas) feed(x, w int) {
-	c.stream(x, w, c.heading("Feed", x, w), c.h-80, posts, nil)
+	c.stream(x, w, c.heading("Feed", x, w), c.h-80, c.content.Feed, nil)
 }
 
-func (c canvas) stream(x, w, top, bottom int, samples, own []post) {
+func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 	l := &c.Lists[c.Tab]
 	v := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, top*2, (x+w)*2, bottom*2)).(*ebiten.Image)}
 	first := top
@@ -147,7 +123,7 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []post) {
 	}
 	count := 0
 	for i := 0; i < len(samples)+len(own); i++ {
-		var p post
+		var p session.Post
 		if i < len(own) {
 			p = own[len(own)-1-i]
 		} else {
@@ -157,7 +133,7 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []post) {
 			}
 			p = samples[idx]
 		}
-		if (l.Query != "" || l.Filter != 0) && !l.Matches(p.kind, p.author+" "+p.title+" "+p.line1+" "+p.line2) {
+		if (l.Query != "" || l.Filter != 0) && !l.Matches(p.Kind, p.Author+" "+p.Title+" "+p.Line1+" "+p.Line2) {
 			continue
 		}
 		y := first + count*194 - l.Scroll
@@ -166,17 +142,17 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []post) {
 			continue
 		}
 		tint, kind := mint, "Field notes"
-		if p.kind == 2 {
+		if p.Kind == 2 {
 			tint, kind = peach, "Event"
 		}
 		v.box(x, y, w, 182, panel)
 		v.dot(x+34, y+34, 19, tint)
-		v.label(p.author[:1], x+29, y+40, -16, 30, bg)
-		v.label(p.author, x+64, y+30, -17, w-76, white)
-		v.label(kind+"  ·  "+p.when, x+64, y+51, 13, w-76, muted)
-		v.label(p.title, x+16, y+94, -21, w-30, white)
-		v.label(p.line1, x+16, y+127, 15, w-30, white)
-		v.label(p.line2, x+16, y+153, 15, w-30, white)
+		v.label(p.Author[:1], x+29, y+40, -16, 30, bg)
+		v.label(p.Author, x+64, y+30, -17, w-76, white)
+		v.label(kind+"  ·  "+p.When, x+64, y+51, 13, w-76, muted)
+		v.label(p.Title, x+16, y+94, -21, w-30, white)
+		v.label(p.Line1, x+16, y+127, 15, w-30, white)
+		v.label(p.Line2, x+16, y+153, 15, w-30, white)
 	}
 	c.scrollLimit = max(0, first+count*194-bottom)
 	l.Scroll = min(l.Scroll, c.scrollLimit)

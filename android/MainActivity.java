@@ -67,7 +67,19 @@ public class MainActivity extends Activity implements Host {
         runOnUiThread(()->updates.check(reason));
     }
     private float startX, startY;
-    private boolean tracking, swallowed;
+    private boolean tracking, swallowed, swipePending;
+
+    // Rendering is on demand. A request can coincide with an in-progress
+    // frame, so keep waking the renderer until the swipe itself is drawn.
+    private void awaitSwipe() {
+        if (!swipePending || !controls.isAttachedToWindow()) return;
+        Mobilegame.requestFrame();
+        controls.postOnAnimation(this::awaitSwipe);
+    }
+
+    public void swipeDrawn() {
+        runOnUiThread(() -> controls.postOnAnimation(() -> swipePending = false));
+    }
 
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
@@ -75,7 +87,9 @@ public class MainActivity extends Activity implements Host {
             startX = e.getX();
             startY = e.getY();
             tracking = true;
-            swallowed = false;
+            // Ignore the entire overlapping gesture, even if its UP comes
+            // after the tab changes. Never replay it against the new controls.
+            swallowed = swipePending;
         }
         if (swallowed) return true;
         if (e.getPointerCount() != 1) tracking = false;
@@ -90,7 +104,9 @@ public class MainActivity extends Activity implements Host {
                 super.dispatchTouchEvent(cancel);
                 cancel.recycle();
                 swallowed = true;
+                swipePending = true;
                 Mobilegame.action(dx < 0 ? "next" : "previous", "");
+                controls.postOnAnimation(this::awaitSwipe);
                 return true;
             }
         }
@@ -127,7 +143,7 @@ public class MainActivity extends Activity implements Host {
         field.setTextSize(16);
         field.setTextColor(Color.WHITE);
         field.setHintTextColor(0xffb2bed6);
-        field.setHint(search ? "Search "+id.substring(6) : id.equals("post-text") ? "Write a local post" : "Message");
+        field.setHint(search ? "Search "+id.substring(6) : id.equals("post-text") ? "Write a post" : "Message");
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(140)});
         field.setText(text);
         field.setSelection(text.length());

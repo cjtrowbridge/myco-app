@@ -129,7 +129,6 @@ func (g *Game) Draw(dst *ebiten.Image) {
 	x := (g.w - w) / 2
 	c.mark(x+12, 8, 44)
 	c.label("Myco", x+60, 39, -23, 110, white)
-	c.label("LOCAL SAMPLE", x+w-127, 35, -12, 125, mint)
 	tw := (w - 32) / 4
 	for i, name := range session.Names {
 		xx := x + 10 + i*(tw+4)
@@ -187,9 +186,9 @@ func (g *Game) Draw(dst *ebiten.Image) {
 		}
 		c.label(value, x+w-54, 225, -16, 46, mint)
 		c.button("large", "Larger text, "+value, x, 184, w, 68)
-		c.label("Changes last until you close this demo.", x, 286, 14, w, muted)
+		c.label("Text size resets when you close Myco.", x, 286, 14, w, muted)
 		if g.Check != nil {
-			c.label("GITHUB UPDATES · DEVELOPMENT", x, 328, -12, w, mint)
+			c.label("APP UPDATES", x, 328, -12, w, mint)
 			c.box(x, 342, w, 78, panel)
 			c.label("Check for updates", x+16, 372, -16, w-24, white)
 			c.label(g.updateStatus, x+16, 401, 13, w-22, muted)
@@ -202,6 +201,10 @@ func (g *Game) Draw(dst *ebiten.Image) {
 		g.dirty = false
 		if g.Sync != nil {
 			g.Sync(g.Controls, g.w, g.h)
+			if g.swipePending && g.SwipeDrawn != nil {
+				g.swipePending = false
+				g.SwipeDrawn()
+			}
 		}
 	}
 }
@@ -249,8 +252,8 @@ func (c canvas) list(x, w int) {
 	if c.Missing {
 		y := top + i*94
 		c.label("Chat unavailable.", x, y+25, 15, w, peach)
-		c.label("Restore sample", x, y+68, -15, w, mint)
-		c.button("restore", "Restore sample chat", x, y+38, w, 48)
+		c.label("Restore chat", x, y+68, -15, w, mint)
+		c.button("restore", "Restore chat", x, y+38, w, 48)
 	}
 }
 func (c canvas) detail(x, w int) {
@@ -264,7 +267,7 @@ func (c canvas) detail(x, w int) {
 	c.label(a.title, x+74, 154, -18, w-135, white)
 	if c.hidden == "" {
 		c.label("Hide", x+w-49, 153, 14, 48, muted)
-		c.button("remove", "Hide sample chat", x+w-57, 119, 57, 50)
+		c.button("remove", "Hide chat", x+w-57, 119, 57, 50)
 	}
 	c.box(x, 171, w, 1, line)
 	history := []string{"Look what I found by the creek.", "The little mushrooms?", "Yes! Right under the birches.", "I’ll bring my camera.", "Those little red caps are back!"}
@@ -294,7 +297,7 @@ func (c canvas) detail(x, w int) {
 	c.field("edit", d.Text, "Message", x, y, w-82)
 	c.box(x+w-74, y, 74, 56, blue)
 	c.label("Send", x+w-58, y+35, -16, 56, white)
-	c.button("send", "Send sample message", x+w-74, y, 74, 56)
+	c.button("send", "Send message", x+w-74, y, 74, 56)
 }
 
 // Small, resolution-independent tab marks. Labels remain visible.
@@ -337,7 +340,7 @@ func (c canvas) toolbar() {
 	}
 	for i, id := range []string{"write", "camera", "video"} {
 		left := x + slot*i
-		label := []string{"Write a local post", "Open photo camera", "Open video camera"}[i]
+		label := []string{"Write a post", "Open photo camera", "Open video camera"}[i]
 		if c.Sync == nil {
 			c.label([]string{"Write", "Photo", "Video"}[i], left+slot/2-21, y+34, -15, slot-4, white)
 		}

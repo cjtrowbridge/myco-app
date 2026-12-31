@@ -9,6 +9,7 @@ import (
 )
 
 type Host interface {
+	SwipeDrawn()
 	Check(reason string)
 	Reset(width, height int, field string)
 	Button(id, label string, x, y, w, h int)
@@ -31,6 +32,7 @@ func Start(host Host) {
 			host.Button(b.ID, b.Name, r.Min.X, r.Min.Y, r.Dx(), r.Dy())
 		}
 	}
+	game.SwipeDrawn = host.SwipeDrawn
 	game.Check = host.Check
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)
 	mobile.SetGame(game)
@@ -41,3 +43,5 @@ func Action(id, text string) {
 		ebiten.ScheduleFrame()
 	}
 }
+
+func RequestFrame() { ebiten.ScheduleFrame() }

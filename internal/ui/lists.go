@@ -119,10 +119,10 @@ func (c canvas) profile(x, w int) {
 	c.label("Collector of small forest stories.", x+82, 231, 14, w-82, muted)
 	top := 262
 	if c.writing {
-		c.field("post-text", c.postDraft, "Write a local post", x, top, w-82)
+		c.field("post-text", c.postDraft, "Write a post", x, top, w-82)
 		c.box(x+w-74, top, 74, 56, blue)
 		c.label("Post", x+w-54, top+35, -16, 51, white)
-		c.button("publish", "Add local profile post", x+w-74, top, 74, 56)
+		c.button("publish", "Post to profile", x+w-74, top, 74, 56)
 		top += 68
 	}
 	c.stream(x, w, top, profileSamples, c.mine)

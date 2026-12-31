@@ -18,6 +18,8 @@ type Control struct {
 type Action struct{ ID, Text string }
 
 type Game struct {
+	SwipeDrawn   func()
+	swipePending bool
 	Check        func(string)
 	updateStatus string
 	session.State
@@ -78,6 +80,7 @@ func (g *Game) activate(a Action) {
 		}
 	}
 	if a.ID == "next" || a.ID == "previous" {
+		g.swipePending = true
 		step := 1
 		if a.ID == "previous" {
 			step = -1
@@ -116,7 +119,7 @@ func (g *Game) activate(a Action) {
 		g.Field = "post-text"
 	case "publish":
 		if g.Tab == session.Profile && g.writing && strings.TrimSpace(g.postDraft) != "" {
-			g.mine = append(g.mine, post{"Rowan", "Just now", "Local post", g.postDraft, "", 1})
+			g.mine = append(g.mine, post{"Rowan", "Just now", "", g.postDraft, "", 1})
 			g.postDraft = ""
 			g.writing = false
 			g.Lists[session.Profile].Scroll = 0

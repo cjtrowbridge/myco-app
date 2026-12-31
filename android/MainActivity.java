@@ -30,6 +30,16 @@ public class MainActivity extends Activity implements Host {
         controls = new FrameLayout(this);
         Mobilegame.start(this);
         game = new EbitenView(this) {
+            // Ebiten 2.9 clears a touch on UP but ignores CANCEL. End a
+            // cancelled pointer here while native buttons still receive CANCEL.
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                if (event.getActionMasked()!=MotionEvent.ACTION_CANCEL || event.getPointerCount()!=1)
+                    return super.dispatchTouchEvent(event);
+                MotionEvent up=MotionEvent.obtain(event);
+                up.setAction(MotionEvent.ACTION_UP);
+                try { return super.dispatchTouchEvent(up); }
+                finally { up.recycle(); }
+            }
             @Override protected void onErrorOnGameUpdate(Exception e) { throw new RuntimeException(e); }
         };
         FrameLayout root = new FrameLayout(this);
@@ -117,7 +127,7 @@ public class MainActivity extends Activity implements Host {
         field.setTextSize(16);
         field.setTextColor(Color.WHITE);
         field.setHintTextColor(0xffb2bed6);
-        field.setHint(search ? "Search "+id.substring(6) : "Message");
+        field.setHint(search ? "Search "+id.substring(6) : id.equals("post-text") ? "Write a local post" : "Message");
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(140)});
         field.setText(text);
         field.setSelection(text.length());
@@ -127,7 +137,7 @@ public class MainActivity extends Activity implements Host {
             public void afterTextChanged(android.text.Editable s){Mobilegame.action(id,s.toString());}
         });
         controls.addView(field,params);
-        if (search) {
+        if (search || id.equals("post-text")) {
             field.requestFocus();
             field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,0));
         }
@@ -138,19 +148,36 @@ public class MainActivity extends Activity implements Host {
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(Math.round(width*sx),Math.round(height*sy));
             params.leftMargin=Math.round(x*sx);
             params.topMargin=Math.round(y*sy);
-            if (id.startsWith("draft:") || id.startsWith("query:")) {
+            if (id.equals("post-text") || id.startsWith("draft:") || id.startsWith("query:")) {
                 editor(id,label,params);
                 return;
             }
             Button button=new Button(this);
             button.setBackgroundColor(Color.TRANSPARENT);
             button.setContentDescription(label);
-            if(id.equals("search") || id.equals("options")){
+            String emoji=null;
+            switch(id){
+                case "search": emoji="🔍"; break;
+                case "options": emoji="🗄️"; break;
+                case "write": emoji="📝"; break;
+                case "camera": emoji="📷"; break;
+                case "video": emoji="📹"; break;
+            }
+            if(emoji!=null){
                 button.setPadding(0,0,0,0);
                 button.setTextSize(22);
-                button.setText(id.equals("search") ? "🔍" : "🗄️");
+                button.setText(emoji);
             }
             button.setOnClickListener(view->{
+                if(id.equals("camera") || id.equals("video")){
+                    String action=id.equals("camera") ? android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
+                        : android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA;
+                    try { startActivity(new android.content.Intent(action)); }
+                    catch(android.content.ActivityNotFoundException | SecurityException e){
+                        android.widget.Toast.makeText(this,"Camera unavailable",android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    return;
+                }
                 Mobilegame.action(id,"");
                 if (id.equals("send")) {
                     for(int i=0;i<controls.getChildCount();i++){

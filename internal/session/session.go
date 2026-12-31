@@ -25,7 +25,7 @@ type State struct {
 	Drafts   map[string]*Draft
 	Missing  bool
 	Sent     map[string][]string
-	Lists    [2]List
+	Lists    [3]List
 }
 
 func (s *State) Switch(t Tab) { s.Tab = t }

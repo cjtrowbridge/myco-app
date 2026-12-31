@@ -21,7 +21,7 @@ func Start(host Host) {
 	game.Sync = func(list []ui.Control, w, h int) {
 		field := ""
 		for _, b := range list {
-			if strings.HasPrefix(b.ID, "query:") || strings.HasPrefix(b.ID, "draft:") {
+			if b.ID == "post-text" || strings.HasPrefix(b.ID, "query:") || strings.HasPrefix(b.ID, "draft:") {
 				field += "|" + b.ID + "|"
 			}
 		}

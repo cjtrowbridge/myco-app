@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-01-21-00 | plans/past/2026-12-31-01-13-09_shell.md | Local shell interactions | Exercise local chat and feed controls.
 2026-12-31-01-06-00 | plans/past/2026-12-31-01-04-09_android-directory.md | Deliver Android builds from main | Verify direct APK delivery.
 2026-12-31-00-23-00 | plans/past/2026-12-30-23-49-50_first-myco-build.md | Rename the Go module and build the first Myco shell | Complete the A00 build gate and prove A01 tab navigation and restoration with labeled local samples.
 2026-08-24-13-05-22 | plans/past/2026-08-19-10-55-32_build-pipeline-implementation.md | Implement Ebitengine Build Pipeline | Replace the Markdown-repair scaffold with a no-flag cross-platform build pipeline that compiles Ebitengine apps for all feasible local targets and validates produced artifacts.

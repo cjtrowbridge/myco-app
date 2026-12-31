@@ -1,0 +1,7 @@
+# Local shell on Pixel 4a · December 31, 2026
+
+The Android 13 Pixel 4a ran the local sample. Build 63018980 replaced the modal draft editor and added tab swipes, list tools and the revised icon. Searching Feed for Mika showed Mika’s posts. With the toolbar candidate, filter Chats to Groups and Feed to Field notes. Verify separate results, then tap Write, type a sample, tap Post and find it at the top of My Profile. Both Android camera intents resolved to dedicated system camera activities. No media was recorded or imported.
+
+The first vertical drag after a tab swipe sometimes failed on the toolbar candidate. Ebitengine 2.9.9 ignores Android CANCEL in its touch map. The game view now receives UP for a cancelled single touch. Native controls retain CANCEL. On build 63019211, swipe from Chats to Feed and immediately drag up, then repeat for My Profile. Both lists moved on the first drag. Swipe across Fern’s row and return. The row stayed closed. Open Fern, type directly, tap Send and observe one outgoing bubble, an empty field and the toolbar above the keyboard.
+
+The canonical verification passed all five feasible artifacts and the session tests including blank and duplicate sends. Signed arm64 APK size was 4,936,235 bytes, up 69,632 from the pre-change build. SHA-256 was 5440cfdc7b4fae06729add0fe8698f5b43ba0702672355d68adb082295304e83. This covers a portrait local sample. Long text can be ellipsized. Full accessibility, other devices and remote delivery remain open.

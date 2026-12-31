@@ -25,6 +25,10 @@ type Game struct {
 	// The Android host mirrors the current controls and supplies a native draft editor.
 	Sync           func([]Control, int, int)
 	Field          string
+	writing        bool
+	postDraft      string
+	mine           []post
+	cameraNotice   bool
 	startX, startY int
 	Actions        chan Action
 	w, h, focus    int
@@ -46,14 +50,18 @@ func (g *Game) Layout(w, h int) (int, int) {
 	if w < 1 || h < 1 {
 		return 2, 2
 	}
-	if h < 440 {
-		w = w * 440 / h
-		h = 440
+	if h < 510 {
+		w = w * 510 / h
+		h = 510
 	}
 	g.w, g.h = w, h
 	return w * 2, h * 2
 }
 func (g *Game) activate(a Action) {
+	if a.ID == "post-text" {
+		g.postDraft = a.Text
+		return
+	}
 	if strings.HasPrefix(a.ID, "draft:") {
 		id := strings.TrimPrefix(a.ID, "draft:")
 		if d := g.Drafts[id]; d != nil && utf8.RuneCountInString(a.Text) <= 140 {
@@ -86,6 +94,7 @@ func (g *Game) activate(a Action) {
 	}
 	g.focus = -1
 	g.Field = ""
+	g.cameraNotice = false
 	g.dragging = false
 	for i, name := range session.Names {
 		if name == a.ID {
@@ -97,6 +106,23 @@ func (g *Game) activate(a Action) {
 		}
 	}
 	switch a.ID {
+	case "write":
+		g.writing = g.Tab != session.Profile || !g.writing
+		g.Switch(session.Profile)
+		if g.writing {
+			g.Field = "post-text"
+		}
+	case "post-text-focus":
+		g.Field = "post-text"
+	case "publish":
+		if g.Tab == session.Profile && g.writing && strings.TrimSpace(g.postDraft) != "" {
+			g.mine = append(g.mine, post{"Rowan", "Just now", "Local post", g.postDraft, "", 1})
+			g.postDraft = ""
+			g.writing = false
+			g.Lists[session.Profile].Scroll = 0
+		}
+	case "camera", "video":
+		g.cameraNotice = true
 	case "back":
 		g.Back()
 		g.Missing = g.hidden != ""
@@ -204,7 +230,7 @@ done:
 			}
 		} else {
 			_, pos := ebiten.TouchPosition(g.dragID)
-			if g.startY >= 172 && g.startY < g.h-96 || g.Tab == session.Feed && g.startY >= 172 {
+			if g.startY >= 172 && g.startY < g.h-80 {
 				g.scroll(g.dragY - pos/2)
 			}
 			g.dragY = pos / 2
@@ -230,7 +256,9 @@ done:
 	}
 	if g.Sync == nil && g.Field != "" && g.focus < 0 {
 		var value *string
-		if g.Field == "query" {
+		if g.Field == "post-text" {
+			value = &g.postDraft
+		} else if g.Field == "query" {
 			value = &g.Lists[g.Tab].Query
 		} else if d := g.Drafts[g.Selected]; d != nil {
 			value = &d.Text
@@ -245,7 +273,7 @@ done:
 					*value += string(r)
 				}
 			}
-			if g.Field == "query" {
+			if g.Field == "query" && (inpututil.IsKeyJustPressed(ebiten.KeyBackspace) || len(ebiten.AppendInputChars(nil)) > 0) {
 				g.Lists[g.Tab].Scroll = 0
 			}
 		}
@@ -254,7 +282,7 @@ done:
 }
 
 func (g *Game) scroll(delta int) {
-	if g.Tab == session.Feed {
+	if g.Tab == session.Feed || g.Tab == session.Profile {
 		l := &g.Lists[g.Tab]
 		l.Scroll = min(g.scrollLimit, max(0, l.Scroll+delta))
 	} else if g.Tab == session.Chats && g.Selected != "" {

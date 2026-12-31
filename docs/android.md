@@ -22,6 +22,6 @@ The updater limits downloads to 64 MiB and compares SHA-256 with the installed A
 
 ## Camera and system clearance
 
-Keep the Ebitengine surface and Android button layer in one padded parent. On Android 11 and later the activity takes responsibility for fitting system bars and the display cutout. Apply the combined insets to all four edges whenever they change. Avoid adding overlapping heights or applying another offset inside Go. Older Android versions retain default window fitting. The native draft dialog handles its keyboard separately.
+Keep the Ebitengine surface and Android button layer in one padded parent. On Android 11 and later the activity takes responsibility for fitting system bars and the display cutout. Apply the combined insets to all four edges whenever they change. Avoid adding overlapping heights or applying another offset inside Go. Older Android versions retain default window fitting. The inline text fields and floating toolbar share the same rectangle. Include the IME in the combined insets to keep them visible.
 
 For A02 / UI-002, compare the app content and button bounds with the reported safe area in portrait and both landscape orientations. Open a conversation, rotate back, tap the composer and check that the keyboard leaves the editor and its actions reachable. Device-specific pixel counts belong in the observation record only.

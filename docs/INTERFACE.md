@@ -13,6 +13,10 @@ Keep a compact top strip in a fixed order. Use stable internal IDs independent o
 | `profile` | 🍄 My Profile | See my profile and create a post | Profile, posts, drafts, media → selection or editor |
 | `settings` | ⚙ Settings | Control this device | Categories → controls |
 
+**Local sample controls.** Swipe left to advance one tab or right to return. Stop at either end and keep taps available. Both Chats and Feed have 🔍 search and 🗄️ sorting and filtering. Toggle the order or cycle the category. Closing search clears its query. Each list keeps its own selection. In a conversation, type directly in the composer and tap Send on its right. Messages stay in memory for that conversation.
+
+Float a shared toolbar above the bottom safe edge and keyboard. Space 📝, 📷 and 📹 equally. Write opens a local profile composer. Tap Write again to put the draft away or Post to add it to My Profile. Android delegates photo and video to the device camera. No capture returns to Myco yet. Local posts and messages expire with the sample session.
+
 **Visual vocabulary.** Begin with Apparat's deep navy background, slate rectangular panels, thin group outlines, square icon tiles and prominent left-aligned heading. Use comfortable spacing within each control and larger gaps between groups. Keep the screen quiet, with no diagnostic footer, default decorative animation or reliance on color. Let the content provide most of the visual interest.
 
 | Starting token | Value | Use and review |

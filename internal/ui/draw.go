@@ -176,11 +176,7 @@ func (g *Game) Draw(dst *ebiten.Image) {
 	case session.Feed:
 		c.feed(x, w)
 	case session.Profile:
-		c.label("My Profile", x, 158, -28, w, white)
-		c.mark(x, 183, 108)
-		c.label("Rowan", x+120, 232, -23, w-120, white)
-		c.label("Sample profile", x+120, 259, 15, w-120, mint)
-		c.label("Collector of small forest stories.", x, 328, 17, w, muted)
+		c.profile(x, w)
 	case session.Settings:
 		c.label("Settings", x, 158, -28, w, white)
 		c.box(x, 184, w, 68, panel)
@@ -200,6 +196,7 @@ func (g *Game) Draw(dst *ebiten.Image) {
 			c.button("check", "Check for updates. Build "+g.updateStatus, x, 342, w, 78)
 		}
 	}
+	c.toolbar()
 	if g.dirty || g.width != g.w || g.height != g.h {
 		g.width, g.height = g.w, g.h
 		g.dirty = false
@@ -276,7 +273,7 @@ func (c canvas) detail(x, w int) {
 	}
 	sampleCount := len(history)
 	history = append(history, c.Sent[a.id]...)
-	bottom := c.h - 116
+	bottom := c.h - 152
 	c.scrollLimit = max(0, len(history)*68-(bottom-180))
 	if bottom > 180 {
 		view := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, 360, (x+w)*2, bottom*2)).(*ebiten.Image)}
@@ -293,12 +290,11 @@ func (c canvas) detail(x, w int) {
 			view.label(s, bx+12, y+33, 15, bw-20, white)
 		}
 	}
-	y := c.h - 96
+	y := c.h - 140
 	c.field("edit", d.Text, "Message", x, y, w-82)
 	c.box(x+w-74, y, 74, 56, blue)
 	c.label("Send", x+w-58, y+35, -16, 56, white)
 	c.button("send", "Send sample message", x+w-74, y, 74, 56)
-	c.label("Sample only  ·  Messages stay on this device", x, c.h-14, 13, w, muted)
 }
 
 // Small, resolution-independent tab marks. Labels remain visible.
@@ -323,5 +319,35 @@ func (c canvas) tabIcon(i, x, y int) {
 		}
 		c.dot(x, y, 7, white)
 		c.dot(x, y, 3, blue)
+	}
+}
+
+// Reserve one common strip above the host's safe bottom edge.
+func (c canvas) toolbar() {
+	slot := min(128, (c.w-48)/3)
+	x, y := (c.w-slot*3)/2, c.h-70
+	for _, layer := range []struct {
+		offset int
+		color  ink
+	}{{3, line}, {0, blue}} {
+		cy := y + 28 + layer.offset
+		c.dot(x+28, cy, 28, layer.color)
+		c.dot(x+3*slot-28, cy, 28, layer.color)
+		c.box(x+28, cy-28, 3*slot-56, 56, layer.color)
+	}
+	for i, id := range []string{"write", "camera", "video"} {
+		left := x + slot*i
+		label := []string{"Write a local post", "Open photo camera", "Open video camera"}[i]
+		if c.Sync == nil {
+			c.label([]string{"Write", "Photo", "Video"}[i], left+slot/2-21, y+34, -15, slot-4, white)
+		}
+		if i > 0 {
+			c.box(left, y+13, 1, 30, muted)
+		}
+		c.button(id, label, left, y, slot, 56)
+	}
+	if c.cameraNotice {
+		c.box(x, y-38, slot*3, 34, panel)
+		c.label("Camera available on Android", x+12, y-15, 15, slot*3-18, white)
 	}
 }

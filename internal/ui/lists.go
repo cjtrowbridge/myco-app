@@ -20,6 +20,9 @@ func (c canvas) field(id, value, hint string, x, y, w int) {
 			c.box(x, y+54, w, 2, mint)
 		}
 	}
+	if c.Sync == nil && id == "post-text" {
+		id = "post-text-focus"
+	}
 	if c.Sync != nil && id == "edit" {
 		id = "draft:" + c.Selected
 	}
@@ -84,46 +87,75 @@ func (c canvas) heading(title string, x, w int) int {
 	return top
 }
 
-var posts = [...]struct {
+type post struct {
 	author, when, title, line1, line2 string
 	kind                              int
-}{
+}
+
+var posts = []post{
 	{"Fern Rivera", "Today", "After the rain", "The red caps are back under the birches.", "Follow the north trail to the stream.", 1},
 	{"Mika Chen", "Today", "Saturday spore prints", "Bring a basket and a sheet of black paper.", "Meet at the field station at ten.", 2},
 	{"Jules Park", "Yesterday", "A log full of lanterns", "Tiny orange cups lit up the old oak.", "I counted thirty before I lost track.", 1},
 	{"Fern Rivera", "Monday", "Trail cleanup", "We’ll start at the footbridge at noon.", "I have spare gloves and bags.", 2},
 	{"Mika Chen", "Sunday", "Under the magnifier", "A drop of pond water, a little sunlight,", "and a whole world comes into focus.", 1},
 	{"Jules Park", "Saturday", "First chanterelles", "A little gold beside the mossy steps.", "I left them for the next walker.", 1},
+	{"Fern Rivera", "Friday", "A garden in a jar", "Our moss terrarium has a new resident.", "A fern unfurled beside the glass.", 1},
+	{"Jules Park", "Thursday", "Sketch walk", "Pack a pencil and a small notebook.", "We’ll draw the trees along the ridge.", 2},
+	{"Mika Chen", "Wednesday", "The tide line", "A ribbon of kelp along the beach", "marks how high the tide rose last night.", 1},
+	{"Fern Rivera", "Tuesday", "Seed swap", "Bring seeds to the library courtyard.", "There’s room for cuttings too.", 2},
+}
+
+var profileSamples = []post{
+	{"Rowan", "Today", "Creekside sketch", "A pair of red caps under a birch.", "I drew them before the rain came back.", 1},
+	{"Rowan", "Yesterday", "The quiet hour", "A wren was singing by the gate.", "I sat with my tea and listened.", 1},
+	{"Rowan", "Monday", "A map of small things", "I’m marking every stump on the trail.", "Each one has a tiny forest of its own.", 1},
+	{"Rowan", "Sunday", "A walk at dusk", "Meet at the park entrance at six.", "Bring a light for the walk home.", 2},
+}
+
+func (c canvas) profile(x, w int) {
+	c.label("My Profile", x, 158, -28, w, white)
+	c.mark(x, 178, 68)
+	c.label("Rowan", x+82, 205, -21, w-82, white)
+	c.label("Collector of small forest stories.", x+82, 231, 14, w-82, muted)
+	top := 262
+	if c.writing {
+		c.field("post-text", c.postDraft, "Write a local post", x, top, w-82)
+		c.box(x+w-74, top, 74, 56, blue)
+		c.label("Post", x+w-54, top+35, -16, 51, white)
+		c.button("publish", "Add local profile post", x+w-74, top, 74, 56)
+		top += 68
+	}
+	c.stream(x, w, top, profileSamples, c.mine)
 }
 
 func (c canvas) feed(x, w int) {
-	top := c.heading("Feed", x, w)
-	l := &c.Lists[session.Feed]
-	var found [len(posts)]int
+	c.stream(x, w, c.heading("Feed", x, w), posts, nil)
+}
+
+func (c canvas) stream(x, w, top int, samples, own []post) {
+	l := &c.Lists[c.Tab]
+	bottom := c.h - 80
+	v := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, top*2, (x+w)*2, bottom*2)).(*ebiten.Image)}
 	count := 0
-	for i := range posts {
-		if l.Reverse {
-			i = len(posts) - 1 - i
+	for i := 0; i < len(samples)+len(own); i++ {
+		var p post
+		if i < len(own) {
+			p = own[len(own)-1-i]
+		} else {
+			idx := i - len(own)
+			if l.Reverse {
+				idx = len(samples) - 1 - idx
+			}
+			p = samples[idx]
 		}
-		p := posts[i]
-		if l.Matches(p.kind, p.author+" "+p.title+" "+p.line1+" "+p.line2) {
-			found[count] = i
-			count++
-		}
-	}
-	c.scrollLimit = max(0, top+count*194-c.h)
-	l.Scroll = min(l.Scroll, c.scrollLimit)
-	if count == 0 {
-		c.label("No matching posts", x, top+34, 16, w, muted)
-		return
-	}
-	v := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, top*2, (x+w)*2, c.h*2)).(*ebiten.Image)}
-	for n, i := range found[:count] {
-		y := top + n*194 - l.Scroll
-		if y+182 < top || y >= c.h {
+		if (l.Query != "" || l.Filter != 0) && !l.Matches(p.kind, p.author+" "+p.title+" "+p.line1+" "+p.line2) {
 			continue
 		}
-		p := posts[i]
+		y := top + count*194 - l.Scroll
+		count++
+		if y+182 < top || y >= bottom {
+			continue
+		}
 		tint, kind := mint, "Field notes"
 		if p.kind == 2 {
 			tint, kind = peach, "Event"
@@ -136,5 +168,10 @@ func (c canvas) feed(x, w int) {
 		v.label(p.title, x+16, y+94, -21, w-30, white)
 		v.label(p.line1, x+16, y+127, 15, w-30, white)
 		v.label(p.line2, x+16, y+153, 15, w-30, white)
+	}
+	c.scrollLimit = max(0, top+count*194-bottom)
+	l.Scroll = min(l.Scroll, c.scrollLimit)
+	if count == 0 {
+		c.label("No matching posts", x, top+34, 16, w, muted)
 	}
 }

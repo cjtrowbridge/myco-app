@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-01-44-00 | plans/past/2026-12-31-01-41-00_composer.md | Post composer and icon | Multiline posts, voice memos and adaptive launcher.
 2026-12-31-01-34-00 | plans/past/2026-12-31-01-30-00_refresh.md | Pull to refresh | Gesture thresholds and retry.
 2026-12-31-01-29-00 | plans/past/2026-12-31-01-27-00_swipes.md | Finish one swipe before accepting another | Android gestures, profile scrolling and labels.
 2026-12-31-01-21-00 | plans/past/2026-12-31-01-13-09_shell.md | Local shell interactions | Exercise local chat and feed controls.

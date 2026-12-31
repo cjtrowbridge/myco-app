@@ -90,14 +90,6 @@ func (c canvas) heading(title string, x, w int) int {
 
 func (c canvas) profile(x, w int) {
 	bottom := c.h - 80
-	if c.writing {
-		y := bottom - 60
-		c.field("post-text", c.postDraft, "Write a post", x, y, w-82)
-		c.box(x+w-74, y, 74, 56, blue)
-		c.label("Post", x+w-54, y+35, -16, 51, white)
-		c.button("publish", "Post to profile", x+w-74, y, 74, 56)
-		bottom -= 68
-	}
 	c.stream(x, w, 114+c.refresh.Height, bottom, c.content.Profile, c.mine)
 }
 
@@ -112,7 +104,9 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 	if c.Tab == session.Profile {
 		first += 148
 		// Clamp before painting when the keyboard closes or the window grows.
-		l.Scroll = min(l.Scroll, max(0, first+(len(samples)+len(own))*194-bottom))
+		if len(own) == 0 {
+			l.Scroll = min(l.Scroll, max(0, first+len(samples)*194-bottom))
+		}
 		y := top - l.Scroll
 		if y+148 > top {
 			v.label("My Profile", x, y+44, -28, w, white)
@@ -121,6 +115,7 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 			v.label("Collector of small forest stories.", x+82, y+117, 14, w-82, muted)
 		}
 	}
+	y := first - l.Scroll
 	count := 0
 	for i := 0; i < len(samples)+len(own); i++ {
 		var p session.Post
@@ -136,25 +131,51 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 		if (l.Query != "" || l.Filter != 0) && !l.Matches(p.Kind, p.Author+" "+p.Title+" "+p.Line1+" "+p.Line2) {
 			continue
 		}
-		y := first + count*194 - l.Scroll
 		count++
-		if y+182 < top || y >= bottom {
+		height := 182
+		var lines []string
+		if p.Title == "" {
+			lines = c.lines(p.Line1, w-32, 16)
+			height = 90 + len(lines)*25
+		}
+		if y+height < top || y >= bottom {
+			y += height + 12
 			continue
 		}
 		tint, kind := mint, "Field notes"
 		if p.Kind == 2 {
 			tint, kind = peach, "Event"
 		}
-		v.box(x, y, w, 182, panel)
+		v.box(x, y, w, height, panel)
 		v.dot(x+34, y+34, 19, tint)
 		v.label(p.Author[:1], x+29, y+40, -16, 30, bg)
 		v.label(p.Author, x+64, y+30, -17, w-76, white)
 		v.label(kind+"  ·  "+p.When, x+64, y+51, 13, w-76, muted)
-		v.label(p.Title, x+16, y+94, -21, w-30, white)
-		v.label(p.Line1, x+16, y+127, 15, w-30, white)
-		v.label(p.Line2, x+16, y+153, 15, w-30, white)
+		if lines != nil {
+			for j, line := range lines {
+				row := y + 91 + j*25
+				if row >= top && row < bottom+22 {
+					v.label(line, x+16, row, 16, w-30, white)
+				}
+			}
+		} else if p.Memo != "" {
+			label := "Play voice memo"
+			if c.playing == p.Memo {
+				label = "Stop playback"
+			}
+			v.label(label, x+18, y+117, -18, w-36, mint)
+			start, end := max(top, y+68), min(bottom, y+174)
+			if end-start >= 36 {
+				v.button("play:"+p.Memo, label, x, start, w, end-start)
+			}
+		} else {
+			v.label(p.Title, x+16, y+94, -21, w-30, white)
+			v.label(p.Line1, x+16, y+127, 15, w-30, white)
+			v.label(p.Line2, x+16, y+153, 15, w-30, white)
+		}
+		y += height + 12
 	}
-	c.scrollLimit = max(0, first+count*194-bottom)
+	c.scrollLimit = max(0, y+l.Scroll-bottom)
 	l.Scroll = min(l.Scroll, c.scrollLimit)
 	if count == 0 {
 		c.label("No matching posts", x, top+34, 16, w, muted)

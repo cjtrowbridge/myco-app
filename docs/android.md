@@ -2,7 +2,7 @@
 
 Myco already supplies the shared Ebitengine UI in `internal/ui`, the binding in `mobile`, and the activity and manifest in `android`. Its debug package is `com.cjtrowbridge.myco`. Start at step 3 for this checkout. The first two steps describe the original boilerplate for other forks. Use a separate debug signing identity for each project.
 
-The launcher and app use the same transparent 192 px PNG from [the SVG master](../logo.svg). After edits, render with librsvg at 512 px and downsample to `internal/ui/logo.png`. The packager compiles that image as a drawable using aapt2. No SVG renderer ships in the application.
+Android 8 and later select the [adaptive launcher icon](../android/res/mipmap-anydpi-v26/myco.xml). A forest background fills the mask. The foreground uses the central 72 of 108 units to show the full root network. Older launchers fall back to the same transparent 192 px PNG the app uses from [the SVG master](../logo.svg). After edits, render with librsvg at 512 px and downsample to `internal/ui/logo.png`. The packager compiles that image as a drawable using aapt2. No SVG renderer ships in the application.
 
 1. Put the shared game type, constructor, Update, Draw and Layout in a Go package such as `game`. Keep window creation and `RunGame` in the desktop entry point. Copy [the mobile binding](../examples/android/mobile.go.txt) to `mobile/game.go` and replace the example module import. If the game owns OS storage, supply the app-private path from the Activity.
 2. Copy the [manifest](../examples/android/AndroidManifest.xml) and [Activity](../examples/android/MainActivity.java) to `android/`. Set your package ID, application name, minimum/target API and version. This minimal packager supports a manifest, Java Activity, bound library and its embedded assets. For a product with Android resources or other dependencies use an appropriate Android packaging project.
@@ -19,6 +19,10 @@ The debug packager chooses the higher of seconds since 2025-01-01 UTC and the pr
 After verification, commit `releases/android/arm64/app/latest.apk` with the source and push to main. Compare the raw file with the verified APK. Keep keys private. Older clients that check GitHub Releases need one manual upgrade to switch channels.
 
 The updater limits downloads to 64 MiB and compares SHA-256 with the installed APK. A changed file must carry the installed package and signer and a higher version code. Myco prompts before opening the Android installer with a read-only grant. If Android requests install permission, grant it and check again. Test rejection, cancellation and retained state across an installer handoff before claiming upgrade qualification.
+
+## Voice memo posts
+
+The microphone toolbar action opens a review screen. Record requests audio permission if needed. After granting permission tap Record again to begin. Stop and review before posting. Cancel, switch tabs or use Discard to delete the private preview. Backgrounding interrupts active recording. The two-minute AAC limit bounds each file. Posted audio stays in private cache for the session. Files are removed at activity teardown or next launch after interruption. Android may evict cache entries. There is no upload.
 
 ## Camera and system clearance
 

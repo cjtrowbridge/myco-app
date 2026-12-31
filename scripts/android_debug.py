@@ -74,6 +74,7 @@ def package(output, env):
         run("jar", "cf", work/"activity.jar", "-C", classes, ".")
         run(tools/"d8", "--lib", platform, "--min-api", "23", "--output", dex, aar/"classes.jar", work/"activity.jar")
         unsigned = work/"unsigned.apk"
+        shutil.copytree(ROOT/"android/res", work/"res")
         resources = work/"res"/"drawable-xxxhdpi"
         resources.mkdir(parents=True)
         shutil.copyfile(ROOT/"internal/ui/logo.png", resources/"amanita.png")

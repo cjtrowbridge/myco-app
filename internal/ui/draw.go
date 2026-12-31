@@ -62,6 +62,18 @@ func (c canvas) label(s string, x, y, sz, limit int, col ink) {
 	if limit <= 0 {
 		return
 	}
+	f := c.face(sz)
+	s = strings.ReplaceAll(s, "\n", " ")
+	if font.MeasureString(f, s).Ceil() > 2*limit {
+		r := []rune(s)
+		for len(r) > 0 && font.MeasureString(f, string(r)+"…").Ceil() > 2*limit {
+			r = r[:len(r)-1]
+		}
+		s = string(r) + "…"
+	}
+	text.Draw(c.dst, s, f, x*2, y*2, col)
+}
+func (c canvas) face(sz int) font.Face {
 	if c.faces == nil {
 		c.faces = map[int]font.Face{}
 	}
@@ -83,15 +95,7 @@ func (c canvas) label(s string, x, y, sz, limit int, col ink) {
 		f, _ = opentype.NewFace(face, &opentype.FaceOptions{Size: float64(2 * size), DPI: 72})
 		c.faces[key] = f
 	}
-	s = strings.ReplaceAll(s, "\n", " ")
-	if font.MeasureString(f, s).Ceil() > 2*limit {
-		r := []rune(s)
-		for len(r) > 0 && font.MeasureString(f, string(r)+"…").Ceil() > 2*limit {
-			r = r[:len(r)-1]
-		}
-		s = string(r) + "…"
-	}
-	text.Draw(c.dst, s, f, x*2, y*2, col)
+	return f
 }
 func (c canvas) mark(x, y, size int) {
 	if c.logo == nil {
@@ -143,55 +147,59 @@ func (g *Game) Draw(dst *ebiten.Image) {
 	}
 	x += 16
 	w -= 32
-	switch g.Tab {
-	case session.Chats:
-		if g.Selected == "" || w >= 720 {
-			cw := w
-			if w >= 720 {
-				cw = 277
+	if g.composer.Mode != "" {
+		c.compose(x, w)
+	} else {
+		switch g.Tab {
+		case session.Chats:
+			if g.Selected == "" || w >= 720 {
+				cw := w
+				if w >= 720 {
+					cw = 277
+				}
+				c.list(x, cw)
+				x += cw + 18
+				w -= cw + 18
 			}
-			c.list(x, cw)
-			x += cw + 18
-			w -= cw + 18
-		}
-		if w > 0 {
-			if g.Selected != "" {
-				c.detail(x, w)
-			} else {
-				c.mark(x+w/2-52, 166, 104)
-				c.label("Choose a conversation", x+w/2-95, 305, 18, w, muted)
+			if w > 0 {
+				if g.Selected != "" {
+					c.detail(x, w)
+				} else {
+					c.mark(x+w/2-52, 166, 104)
+					c.label("Choose a conversation", x+w/2-95, 305, 18, w, muted)
+				}
+			}
+		case session.Feed:
+			c.feed(x, w)
+		case session.Profile:
+			c.profile(x, w)
+		case session.Settings:
+			c.label("Settings", x, 158, -28, w, white)
+			c.box(x, 184, w, 68, panel)
+			c.label("Larger text", x+16, 225, -17, w-85, white)
+			value := "Off"
+			if g.large {
+				value = "On"
+			}
+			c.label(value, x+w-54, 225, -16, 46, mint)
+			c.button("large", "Larger text, "+value, x, 184, w, 68)
+			c.label("Text size resets when you close Myco.", x, 286, 14, w, muted)
+			if g.Check != nil {
+				c.label("APP UPDATES", x, 328, -12, w, mint)
+				c.box(x, 342, w, 78, panel)
+				c.label("Check for updates", x+16, 372, -16, w-24, white)
+				c.label(g.updateStatus, x+16, 401, 13, w-22, muted)
+				c.button("check", "Check for updates. Build "+g.updateStatus, x, 342, w, 78)
 			}
 		}
-	case session.Feed:
-		c.feed(x, w)
-	case session.Profile:
-		c.profile(x, w)
-	case session.Settings:
-		c.label("Settings", x, 158, -28, w, white)
-		c.box(x, 184, w, 68, panel)
-		c.label("Larger text", x+16, 225, -17, w-85, white)
-		value := "Off"
-		if g.large {
-			value = "On"
-		}
-		c.label(value, x+w-54, 225, -16, 46, mint)
-		c.button("large", "Larger text, "+value, x, 184, w, 68)
-		c.label("Text size resets when you close Myco.", x, 286, 14, w, muted)
-		if g.Check != nil {
-			c.label("APP UPDATES", x, 328, -12, w, mint)
-			c.box(x, 342, w, 78, panel)
-			c.label("Check for updates", x+16, 372, -16, w-24, white)
-			c.label(g.updateStatus, x+16, 401, 13, w-22, muted)
-			c.button("check", "Check for updates. Build "+g.updateStatus, x, 342, w, 78)
-		}
+		c.indicator()
+		c.toolbar()
 	}
-	c.indicator()
-	ready := g.AtTop(g.scrollLimit) && g.refresh.Started.IsZero()
+	ready := g.composer.Mode == "" && g.AtTop(g.scrollLimit) && g.refresh.Started.IsZero()
 	if ready != g.canPull && g.PullEnabled != nil {
 		g.canPull = ready
 		g.PullEnabled(ready)
 	}
-	c.toolbar()
 	if g.dirty || g.width != g.w || g.height != g.h {
 		g.width, g.height = g.w, g.h
 		g.dirty = false
@@ -331,22 +339,22 @@ func (c canvas) tabIcon(i, x, y int) {
 
 // Reserve one common strip above the host's safe bottom edge.
 func (c canvas) toolbar() {
-	slot := min(128, (c.w-48)/3)
-	x, y := (c.w-slot*3)/2, c.h-70
+	slot := min(128, (c.w-48)/4)
+	x, y := (c.w-slot*4)/2, c.h-70
 	for _, layer := range []struct {
 		offset int
 		color  ink
 	}{{3, line}, {0, blue}} {
 		cy := y + 28 + layer.offset
 		c.dot(x+28, cy, 28, layer.color)
-		c.dot(x+3*slot-28, cy, 28, layer.color)
-		c.box(x+28, cy-28, 3*slot-56, 56, layer.color)
+		c.dot(x+4*slot-28, cy, 28, layer.color)
+		c.box(x+28, cy-28, 4*slot-56, 56, layer.color)
 	}
-	for i, id := range []string{"write", "camera", "video"} {
+	for i, id := range []string{"write", "voice", "camera", "video"} {
 		left := x + slot*i
-		label := []string{"Write a post", "Open photo camera", "Open video camera"}[i]
+		label := []string{"Write a post", "Create voice memo", "Open photo camera", "Open video camera"}[i]
 		if c.Sync == nil {
-			c.label([]string{"Write", "Photo", "Video"}[i], left+slot/2-21, y+34, -15, slot-4, white)
+			c.label([]string{"Write", "Voice", "Photo", "Video"}[i], left+slot/2-21, y+34, -15, slot-4, white)
 		}
 		if i > 0 {
 			c.box(left, y+13, 1, 30, muted)
@@ -354,7 +362,7 @@ func (c canvas) toolbar() {
 		c.button(id, label, left, y, slot, 56)
 	}
 	if c.cameraNotice {
-		c.box(x, y-38, slot*3, 34, panel)
-		c.label("Camera available on Android", x+12, y-15, 15, slot*3-18, white)
+		c.box(x, y-38, slot*4, 34, panel)
+		c.label("Camera available on Android", x+12, y-15, 15, slot*4-18, white)
 	}
 }

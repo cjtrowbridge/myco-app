@@ -34,8 +34,9 @@ type Game struct {
 	// The Android host mirrors the current controls and supplies a native draft editor.
 	Sync           func([]Control, int, int)
 	Field          string
-	writing        bool
-	postDraft      string
+	composer       session.Composer
+	Voice          func(string)
+	playing        string
 	mine           []session.Post
 	cameraNotice   bool
 	startX, startY int
@@ -77,7 +78,7 @@ func (g *Game) Layout(w, h int) (int, int) {
 func (g *Game) activate(a Action) {
 	switch a.ID {
 	case "pull", "release", "cancel-pull", "refresh":
-		if !g.refresh.Started.IsZero() || g.Tab == session.Settings {
+		if g.composer.Mode != "" || !g.refresh.Started.IsZero() || g.Tab == session.Settings {
 			return
 		}
 		if a.ID == "cancel-pull" {
@@ -103,8 +104,28 @@ func (g *Game) activate(a Action) {
 		}
 		return
 	}
-	if a.ID == "post-text" {
-		g.postDraft = a.Text
+	if a.ID == "voice-status" {
+		if g.composer.Mode == "voice" {
+			g.composer.Status = a.Text
+			g.dirty = true
+		}
+		return
+	}
+	if a.ID == "voice-ready" {
+		if g.composer.Mode == "voice" {
+			g.composer.Memo = a.Text
+			g.composer.Status = "Ready"
+			g.dirty = true
+		}
+		return
+	}
+	if a.ID == "playing" {
+		g.playing = a.Text
+		g.dirty = true
+		return
+	}
+	if a.ID == "post-text" && g.composer.Mode == "write" {
+		g.composer.Text = a.Text
 		return
 	}
 	if strings.HasPrefix(a.ID, "draft:") {
@@ -148,6 +169,7 @@ func (g *Game) activate(a Action) {
 	}
 	for i, name := range session.Names {
 		if name == a.ID {
+			g.closeComposer()
 			if session.Tab(i) == session.Settings && g.Tab != session.Settings && g.Check != nil {
 				g.Check("settings")
 			}
@@ -159,24 +181,41 @@ func (g *Game) activate(a Action) {
 		}
 	}
 	switch a.ID {
-	case "write":
-		g.writing = g.Tab != session.Profile || !g.writing
-		g.Switch(session.Profile)
-		if g.writing {
+	case "write", "voice":
+		g.refresh = session.Refresh{}
+		g.composer.Mode = a.ID
+		if g.Voice != nil {
+			g.Voice("stop-play")
+		}
+		if a.ID == "write" {
 			g.Field = "post-text"
 		}
 	case "post-text-focus":
 		g.Field = "post-text"
+	case "record", "stop-record", "preview", "discard":
+		if g.composer.Mode == "voice" && g.Voice != nil {
+			if a.ID == "discard" {
+				g.composer.Memo = ""
+				g.composer.Status = ""
+			}
+			g.Voice(a.ID)
+		}
 	case "publish":
-		if g.Tab == session.Profile && g.writing && strings.TrimSpace(g.postDraft) != "" {
-			g.mine = append(g.mine, session.Post{Author: "Rowan", When: "Just now", Line1: g.postDraft, Kind: 1})
-			g.postDraft = ""
-			g.writing = false
+		if p, ok := g.composer.Publish(); ok {
+			if p.Memo != "" && g.Voice != nil {
+				g.Voice("keep")
+			}
+			g.mine = append(g.mine, p)
+			g.Switch(session.Profile)
 			g.Lists[session.Profile].Scroll = 0
 		}
 	case "camera", "video":
 		g.cameraNotice = true
 	case "back":
+		if g.composer.Mode != "" {
+			g.closeComposer()
+			return
+		}
 		g.Back()
 		g.Missing = g.hidden != ""
 	case "large":
@@ -222,6 +261,10 @@ func (g *Game) activate(a Action) {
 		g.Missing = false
 	default:
 
+		if strings.HasPrefix(a.ID, "play:") && g.Voice != nil {
+			g.Voice(a.ID)
+			return
+		}
 		if a.ID == "edit" {
 			g.Field = "draft:" + g.Selected
 			return
@@ -233,6 +276,12 @@ func (g *Game) activate(a Action) {
 			}
 		}
 	}
+}
+func (g *Game) closeComposer() {
+	if g.Voice != nil && (g.composer.Mode == "voice" || g.playing != "") {
+		g.Voice("discard")
+	}
+	g.composer.Close()
 }
 func (g *Game) Update() error {
 	for {
@@ -258,7 +307,7 @@ done:
 		g.dirty = true
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && g.Tab == session.Chats && g.Selected != "" && g.Field == "" {
-		if g.Tab == session.Chats && g.Selected != "" {
+		if g.composer.Mode != "" || g.Tab == session.Chats && g.Selected != "" {
 			g.activate(Action{ID: "back"})
 		}
 	}
@@ -276,7 +325,7 @@ done:
 		x, y = ebiten.TouchPosition(g.dragID)
 		g.startX, g.startY, g.dragY = x/2, y/2, y/2
 		g.dragging = true
-		g.touchPull = g.Sync == nil && g.AtTop(g.scrollLimit) && g.startY >= 114 && g.startY < g.h-80
+		g.touchPull = g.composer.Mode == "" && g.Sync == nil && g.AtTop(g.scrollLimit) && g.startY >= 114 && g.startY < g.h-80
 	}
 	if g.dragging {
 		if inpututil.IsTouchJustReleased(g.dragID) {
@@ -332,7 +381,7 @@ done:
 	if g.Sync == nil && g.Field != "" && g.focus < 0 {
 		var value *string
 		if g.Field == "post-text" {
-			value = &g.postDraft
+			value = &g.composer.Text
 		} else if g.Field == "query" {
 			value = &g.Lists[g.Tab].Query
 		} else if d := g.Drafts[g.Selected]; d != nil {
@@ -343,8 +392,15 @@ done:
 				_, n := utf8.DecodeLastRuneInString(*value)
 				*value = (*value)[:len(*value)-n]
 			}
+			limit := 140
+			if g.Field == "post-text" {
+				limit = 4096
+				if inpututil.IsKeyJustPressed(ebiten.KeyEnter) && utf8.RuneCountInString(*value) < limit {
+					*value += "\n"
+				}
+			}
 			for _, r := range ebiten.AppendInputChars(nil) {
-				if utf8.RuneCountInString(*value) < 140 {
+				if utf8.RuneCountInString(*value) < limit {
 					*value += string(r)
 				}
 			}
@@ -357,6 +413,12 @@ done:
 }
 
 func (g *Game) scroll(delta int) {
+	if g.composer.Mode != "" {
+		return
+	}
+	if g.Tab == session.Profile && delta != 0 && len(g.mine) > 0 {
+		g.dirty = true
+	}
 	if g.Tab == session.Feed || g.Tab == session.Profile {
 		l := &g.Lists[g.Tab]
 		l.Scroll = min(g.scrollLimit, max(0, l.Scroll+delta))

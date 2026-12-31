@@ -18,6 +18,7 @@ type Conversation struct {
 type Post struct {
 	Author, When, Title, Line1, Line2 string
 	Kind                              int
+	Memo                              string
 }
 
 // Session edits are separate from the reloadable records.
@@ -53,7 +54,7 @@ func (c *Content) replace(tab Tab, data string) error {
 			if len(f) != 6 || (f[5] != "1" && f[5] != "2") {
 				return errors.New("invalid post")
 			}
-			posts = append(posts, Post{f[0], f[1], f[2], f[3], f[4], int(f[5][0] - '0')})
+			posts = append(posts, Post{f[0], f[1], f[2], f[3], f[4], int(f[5][0] - '0'), ""})
 		}
 	}
 	switch tab {

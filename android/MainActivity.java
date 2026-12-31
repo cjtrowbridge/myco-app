@@ -22,12 +22,22 @@ public class MainActivity extends Activity implements Host {
     private float sx, sy;
     private boolean back;
     private DevUpdates updates;
+    private VoiceMemos memos;
+    public void voice(String command){runOnUiThread(()->memos.command(command));}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==42){
+            boolean allowed=results.length>0 && results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            Mobilegame.action("voice-status", allowed ? "Tap Record to start" : "Microphone access denied");
+        }
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         Seq.setContext(getApplicationContext());
         int background = Color.rgb(15,18,28);
         getWindow().setStatusBarColor(background);
         controls = new FrameLayout(this);
+        memos=new VoiceMemos(this);
         Mobilegame.start(this);
         game = new EbitenView(this) {
             // Ebiten 2.9 clears a touch on UP but ignores CANCEL. End a
@@ -191,12 +201,20 @@ public class MainActivity extends Activity implements Host {
         boolean search=id.startsWith("query:");
         EditText field=new EditText(this);
         field.setTag(id);
-        field.setSingleLine(true);
+        boolean post=id.equals("post-text");
+        field.setSingleLine(!post);
+        if(post){
+            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            field.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+            field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            field.setVerticalScrollBarEnabled(true);
+        }
         field.setTextSize(16);
         field.setTextColor(Color.WHITE);
         field.setHintTextColor(0xffb2bed6);
         field.setHint(search ? "Search "+id.substring(6) : id.equals("post-text") ? "Write a post" : "Message");
-        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(140)});
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(post ? 4096 : 140)});
         field.setText(text);
         field.setSelection(text.length());
         field.addTextChangedListener(new android.text.TextWatcher(){
@@ -229,6 +247,7 @@ public class MainActivity extends Activity implements Host {
                 case "search": emoji="🔍"; break;
                 case "options": emoji="🗄️"; break;
                 case "write": emoji="📝"; break;
+                case "voice": emoji="🎤"; break;
                 case "camera": emoji="📷"; break;
                 case "video": emoji="📹"; break;
             }
@@ -263,7 +282,7 @@ public class MainActivity extends Activity implements Host {
         });
     }
     @Override public void onBackPressed(){if(back) Mobilegame.action("back","");else moveTaskToBack(true);}
-    @Override protected void onPause(){updates.pause();game.suspendGame();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(game!=null)game.resumeGame();updates.resume();}
-    @Override protected void onDestroy(){updates.close();super.onDestroy();}
+    @Override protected void onPause(){memos.pause();updates.pause();game.suspendGame();super.onPause();}
+    @Override protected void onResume(){super.onResume();memos.resume();if(game!=null)game.resumeGame();updates.resume();}
+    @Override protected void onDestroy(){memos.close();updates.close();super.onDestroy();}
 }

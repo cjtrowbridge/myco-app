@@ -1,0 +1,4 @@
+<resources>
+    <item type="mipmap" name="myco">@drawable/amanita</item>
+    <color name="forest">#0B282D</color>
+</resources>

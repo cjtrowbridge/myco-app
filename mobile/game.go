@@ -9,6 +9,7 @@ import (
 )
 
 type Host interface {
+	Voice(command string)
 	PullOffset(height int)
 	PullEnabled(enabled bool)
 	SwipeDrawn()
@@ -38,6 +39,7 @@ func Start(host Host) {
 	game.PullEnabled = host.PullEnabled
 	game.SwipeDrawn = host.SwipeDrawn
 	game.Check = host.Check
+	game.Voice = host.Voice
 	ebiten.SetFPSMode(ebiten.FPSModeVsyncOffMinimum)
 	mobile.SetGame(game)
 }

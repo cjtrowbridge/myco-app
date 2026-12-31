@@ -2,9 +2,10 @@ package org.ebe.host;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
-
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -23,16 +24,30 @@ public class MainActivity extends Activity implements Host {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         Seq.setContext(getApplicationContext());
-        getWindow().setStatusBarColor(Color.rgb(15,18,28));
+        int background = Color.rgb(15,18,28);
+        getWindow().setStatusBarColor(background);
         controls = new FrameLayout(this);
         Mobilegame.start(this);
         game = new EbitenView(this) {
             @Override protected void onErrorOnGameUpdate(Exception e) { throw new RuntimeException(e); }
         };
         FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(background);
+        // Both siblings must use the same safe rectangle for drawing and hit testing.
+        // Older Android versions fit the decor themselves. The draft dialog owns its IME.
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets edges = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                return insets;
+            });
+        }
         root.addView(game);
         root.addView(controls);
         setContentView(root);
+        root.requestApplyInsets();
         updates = new DevUpdates(this);
         updates.check("startup");
     }
@@ -71,7 +86,8 @@ public class MainActivity extends Activity implements Host {
                 .setPositiveButton("Keep draft",(d,w)->Mobilegame.action("draft:"+id,field.getText().toString()))
                 .setNegativeButton("Cancel",null).create();
             field.requestFocus();
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             dialog.show();
         });
     }

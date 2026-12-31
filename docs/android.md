@@ -19,3 +19,9 @@ The debug packager chooses a new version code from seconds since 2025-01-01 UTC 
 When publishing is authorized, use the build driver's printed asset name `myco-<versionCode>.apk` for the signed arm64 `latest.apk`. Use one such asset on the latest stable GitHub Release. The updater reads the GitHub asset size and SHA-256 digest. A push to main alone does not distribute an APK. Do not upload the signing key or a private access token.
 
 The app prompts before a transfer. If Android requires permission to install from this source, return after granting it and check again. A candidate must be at most 64 MiB, match the expected size and digest, carry the installed package and signer and have the advertised higher code. Android handles installation after a read-only file grant and user confirmation. Reject an invalid candidate. Verify each of these failure cases, cancellation and retained state across a real installer handoff before making a release claim.
+
+## Camera and system clearance
+
+Keep the Ebitengine surface and Android button layer in one padded parent. On Android 11 and later the activity takes responsibility for fitting system bars and the display cutout. Apply the combined insets to all four edges whenever they change. Avoid adding overlapping heights or applying another offset inside Go. Older Android versions retain default window fitting. The native draft dialog handles its keyboard separately.
+
+For A02 / UI-002, compare the app content and button bounds with the reported safe area in portrait and both landscape orientations. Open a conversation, rotate back, tap the composer and check that the keyboard leaves the editor and its actions reachable. Device-specific pixel counts belong in the observation record only.

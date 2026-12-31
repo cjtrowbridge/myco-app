@@ -45,6 +45,10 @@ If sections disagree, identify which document owns the question. Correct that so
 
 **Done** means the claimed behavior holds for its stated scope, meaningful failure and recovery cases pass, applicable access, privacy and resource constraints hold, and another person can reproduce the result. Keep a narrower verified result when broader device, integration or research claims remain open.
 
+## Delivery after verification
+
+The owner authorizes and requests a GitHub push after every newly verified Myco build. Commit the verified source, tests and relevant documentation, then push to `origin/main` and compare the remote commit with local HEAD before reporting completion. Preserve unrelated work. If the push fails, report the blocker and retain the local commit. Never force push. Do not claim more platform coverage than the recorded checks establish.
+
 ## Repository and build boundaries
 
 - Work in this repository. `libmyco/` is a separately governed pinned library. Review its public contract at the pinned revision. A change to its internals or revision is a separate scope decision.

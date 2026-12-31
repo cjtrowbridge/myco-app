@@ -2,7 +2,7 @@
 
 The first useful product proof is a person reading a publication from a willing reader after the author disconnects. The first engineering proof is smaller. Put the four destinations on screen, move between them and keep the user's place through interruption. Prove this with a tiny local example before adding network dependencies.
 
-**Current checkout.** The starter draws a draggable label. libmyco at `2047cd1` is a specification and tooling scaffold. Its next step is M01, an independently built Go consumer. None of the Myco application milestones has passed. [Founding review](journal/myco-foundation.md) records the scope of the documentation work.
+**Current checkout.** A00 and the local A01 demonstration have [build and Pixel 4a evidence](journal/first-myco-build.md). The upstream library at `2047cd1` remains a specification. No live exchanges are implemented.
 
 ## Milestones
 
@@ -10,9 +10,9 @@ A rows belong to this app. M references describe the upstream library roadmap at
 
 | ID | Observable outcome | Needs | libmyco or external prerequisite | State and main uncertainty |
 | --- | --- | --- | --- | --- |
-| A00 | Navigate the governing set, check its structure and run real host gates | — | None | Partial · docs and driver checks, product gate pending |
-| A01 | Open four tabs and return to a sample selection | A00 | None | Next · include the first product test gate from A00 |
-| A02 | Operate the same views on narrow and wide screens with assistive input | A01 | Platform semantics and text input | Planned · prove canvas accessibility early |
+| A00 | Navigate the governing set, check its structure and run real host gates | — | None | Verified · local gate |
+| A01 | Open four tabs and return to a sample selection | A00 | None | Verified local sample · [A00 and A01 execution plan](plans/past/2026-12-30-23-49-50_first-myco-build.md) |
+| A02 | Operate the same views on narrow and wide screens with assistive input | A01 | Platform semantics and text input | Next · qualify assistive operation |
 | A03 | Read and dictate locally from first launch | A02 | Packageable offline runtimes and models | Planned · quality, license, language and footprint trials |
 | A04 | Open and recover a local profile through published calls | A00 | M01, M02, M03b before live traffic | Waiting · no importable library |
 | A05 | Preview a profile, create a draft and publish locally | A02, A04 | M05a, M06a | Waiting · item and profile representation |
@@ -28,7 +28,7 @@ A rows belong to this app. M references describe the upstream library roadmap at
 | A15 | Edit and fit a recorded video to a budget | A14 | Selected codecs and devices | Planned · encode time, heat and memory |
 | A16 | Repeat the reference operations in independent applications | A09, A10 | M13 terminal demonstration | Waiting · public API parity |
 | A17 | Decide which advanced communication modes are viable | A10, A13 | M14–M16 as applicable | Research · individual negative conclusions valid |
-| A18 | Qualify a declared release scope on actual devices | A03, A07, A12, A15, A16 | M17 for stable library claims | Planned · distribution and platform decisions |
+| A18 | Qualify a declared release scope on actual devices | A03, A07, A12, A15, A16 | M17 for stable library claims | [Android development checks](journal/android-updates.md) · release pending |
 
 This sequence separates local profile access from network readiness. A10 can proceed alongside publication work when its own prerequisites hold. A17 is outside the critical path. Include each research dependency only when claiming that capability. An early, explicitly scoped preview can collect evidence without representing completion of A18.
 
@@ -43,7 +43,7 @@ Each ID below has one primary assignment. Carry it forward on every affected pat
 - **A02** — [UI-002, UI-003, UI-004, NAV-002](docs/REQUIREMENTS.md#shell-and-navigation) and [A11Y-001, A11Y-002, A11Y-003, A11Y-004](docs/REQUIREMENTS.md#inclusive-operation). Focus the second conversation, type a draft, switch tabs, resize across the split threshold and return. Remove the selected item. Confirm a safe fallback, an announced reason and usable input on a real target.
 - **A03** — [TTS-001, TTS-002, STT-001, STT-002, VOX-001, VOX-002](docs/REQUIREMENTS.md#inclusive-operation). Launch offline with packaged speech. Read, pause, dictate, correct and cancel. Change targets mid-utterance and observe where late results go. Test navigation commands separately if included.
 
-**Next action.** Use one short plan spanning the remaining A00 gate and A01. Decide whether to rename the inherited `ebe-boilerplate` module in that change. Start with a failing deterministic selection test, demonstrate build refusal and make it pass. Verify the graphical path using [running controls](docs/TESTING.md#navigation). Screen labels must say when data is a sample. Never simulate a successful real send. Stop after recording restoration, failure behavior, accessible names and the cost baseline. Keep broader A02 claims open.
+**Next action.** A02 should exercise the [accessible input paths](docs/TESTING.md#access) on the existing shell, starting with TalkBack, focus restoration and keyboard navigation.
 
 ### Publication and conversation
 

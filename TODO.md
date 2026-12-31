@@ -1,11 +1,7 @@
 # Myco working checklist
 
-Use the [first working slice](ROADMAP.md#first-working-slice) for scope. This list is a handoff, not a second milestone tracker.
+[First build results](journal/first-myco-build.md) cover the local sample. Next up is [A02](ROADMAP.md#first-working-slice).
 
-- [ ] Open one plan for the remaining A00 build gate and A01 tab demonstration. Record the current starter's size and launch behavior on the chosen host.
-- [ ] Demonstrate a failing selection test blocking a product build, then implement the smallest working shell with labeled samples.
-- [ ] Check real tab activation, saved context and accessible names. Record results, costs and open A02 device questions.
-
-## Inherited ideas on hold
-
-The local build driver stays in use. The boilerplate's hosted CI, deploy pipeline, signing, extra target validators, optional Ollama setup and aggregate model review remain unconfigured. Reconsider only with a concrete delivery need and authorization. Keep distribution decisions in the roadmap.
+- [ ] Exercise platform screen reader traversal and focus restoration across the four views, including the transcript and native editor.
+- [ ] Test scaled text, input methods, pointer, keyboard and controller behavior on supported devices.
+- [ ] Compare controls and widget options against measured accessibility gaps and resource costs.

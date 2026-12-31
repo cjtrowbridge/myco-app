@@ -4,7 +4,7 @@
 
 Use **Chats** to talk privately with a person or a group, **Feed** to read people you follow, and **My Profile** to write something of your own. Choose how the app looks, what it reads aloud and how much of your device to share in **Settings**. The aim is to make everyday communication work on modest hardware, including for people who rely on speech, assistive technology or an intermittent connection.
 
-**Status — design and build scaffold.** The [current executable](cmd/app/main.go) draws a draggable “Hello, world.” label. The pinned libmyco design has no usable Go library yet. There is no working messenger, publication network or qualified release here. Use synthetic data for development. The [roadmap](ROADMAP.md#milestones) distinguishes local demonstrations from working integrations.
+**Status — local interactive sample.** The [app](cmd/app/main.go) uses an [Amanita icon](logo.svg) and four tabs. Open Field Notes, edit a draft and return after visiting Feed. Hide and restore a conversation to try the missing-selection fallback. Drafts and text size last only for this session. Messaging, publishing and speech remain unimplemented. The Android development build makes direct HTTPS requests to GitHub for [update checks](docs/android.md#development-updates) at startup, on opening Settings and on manual request. See [Pixel 4a results](journal/first-myco-build.md) and the [roadmap](ROADMAP.md#milestones).
 
 ## What makes a reader part of the press?
 
@@ -39,7 +39,7 @@ Myco should feel familiar to someone who uses Signal. Apparat's compact tab stri
 15. **Protect continuity and choice.** Preserve established behavior and user data, describe format limits and keep publications readable across different clients and themes.
 16. **Keep development small.** Give each decision one home. Use the shortest plan and smallest meaningful check that protect the outcome. Keep expensive test machinery out of the distributed app.
 
-## Build the starter
+## Build the sample
 
 Use Python 3.10+, Go compatible with the [module's Go 1.26.4 directive](go.mod) and host development libraries for Ebitengine v2.9.9. A native Linux desktop build needs a C toolchain and the relevant graphics and X11 development headers. Initial toolchain and module downloads may need network access. From the checkout root run the following, using `python` on Windows if appropriate.
 
@@ -49,9 +49,9 @@ python3 scripts/build.py
 python3 scripts/run_artifact.py --list
 ```
 
-The first command checks documentation and build-driver behavior. The second attempts every feasible target and reports exclusions under `reports/build/`. Look under `releases/{goos}/{goarch}/app/` for successful artifacts. Use `make build` on Unix for the same build or `python3 scripts/run_artifact.py --fresh` to build and launch the host demo. See [development commands](scripts/README.md) and [build and release notes](playbooks/build-and-release.md). Android packaging requires additional setup. No deployment is configured.
+The first command checks documentation and build-driver behavior. The second requires those checks, session tests and Go vet before it attempts every feasible target and reports exclusions under `reports/build/`. Look under `releases/{goos}/{goarch}/app/` for successful artifacts. Use `make build` on Unix for the same build or `python3 scripts/run_artifact.py --fresh` to build and launch the host demo. See [development commands](scripts/README.md) and [build and release notes](playbooks/build-and-release.md). Android packaging requires additional setup. No deployment is configured.
 
-A plain checkout suffices for the documentation and starter. To inspect the pinned library, run `git submodule update --init libmyco`. The optional governance framework, reference checkouts and any model service are unnecessary for the above commands.
+A plain checkout suffices for the documentation and desktop sample. To inspect the pinned library, run `git submodule update --init libmyco`. The optional governance framework, reference checkouts and any model service are unnecessary for the above commands.
 
 ## Find a decision
 

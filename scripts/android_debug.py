@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +43,11 @@ def unavailable():
     return ""
 
 
+def build_code(previous, now):
+    # Seconds since 2025-01-01 UTC, monotonic across rapid local rebuilds.
+    return max(previous + 1, int(now) - 1735689600)
+
+
 def package(output, env):
     sdk = sdk_root().resolve()
     platform = sdk / "platforms/android-35/android.jar"
@@ -63,12 +69,21 @@ def package(output, env):
         classes, dex = work/"classes", work/"dex"
         classes.mkdir()
         dex.mkdir()
-        run("javac", "-source", "8", "-target", "8", "-bootclasspath", platform, "-classpath",
-            aar/"classes.jar", "-d", classes, *sorted((ROOT/"android").glob("*.java")))
+        run("javac", "--release", "8", "-classpath",
+            str(platform)+os.pathsep+str(aar/"classes.jar"), "-d", classes, *sorted((ROOT/"android").glob("*.java")))
         run("jar", "cf", work/"activity.jar", "-C", classes, ".")
         run(tools/"d8", "--lib", platform, "--min-api", "23", "--output", dex, aar/"classes.jar", work/"activity.jar")
         unsigned = work/"unsigned.apk"
-        run(tools/"aapt2", "link", "-I", platform, "--manifest", ROOT/"android/AndroidManifest.xml", "-o", unsigned)
+        resources = work/"res"/"drawable-xxxhdpi"
+        resources.mkdir(parents=True)
+        shutil.copyfile(ROOT/"internal/ui/logo.png", resources/"amanita.png")
+        run(tools/"aapt2", "compile", "--dir", work/"res", "-o", work/"res.zip")
+        counter = ROOT/".tools/android-version"
+        version = build_code(int(counter.read_text()) if counter.exists() else 1, time.time())
+        manifest = work/"AndroidManifest.xml"
+        template = (ROOT/"android/AndroidManifest.xml").read_text()
+        manifest.write_text(template.replace('android:versionCode="1"', f'android:versionCode="{version}"'))
+        run(tools/"aapt2", "link", "-I", platform, "--manifest", manifest, "-o", unsigned, work/"res.zip")
         with zipfile.ZipFile(unsigned, "a", compression=zipfile.ZIP_DEFLATED) as apk:
             for file in dex.glob("*.dex"):
                 apk.write(file, file.name)
@@ -88,3 +103,5 @@ def package(output, env):
             candidate = Path(stage) / output.name
             shutil.copyfile(signed, candidate)
             candidate.replace(output)
+        counter.write_text(str(version))
+        print(f"GitHub development asset name: myco-{version}.apk")

@@ -402,6 +402,30 @@ def _persist_report(matrix: list[Target], verify_ok: bool | None) -> Path:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def product_checks():
+    go = _detect_go_toolchain()
+    return [
+        [sys.executable, "-m", "unittest", "discover", "-s", "scripts"],
+        [go, "test", "-count=1", "./internal/session"],
+        [go, "vet", "./internal/...", "./cmd/..."],
+    ]
+
+
+def run_checks():
+    commands = product_checks()
+    if not commands or not all(commands):
+        print("Missing build checks", file=sys.stderr)
+        return False
+    for command in commands:
+        print("  $", *command)
+        try:
+            subprocess.run(command, cwd=REPO_ROOT, env=_go_environment(), check=True, timeout=300)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"Check failed: {error}", file=sys.stderr)
+            return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="No-flag cross-platform build driver for Ebitengine boilerplate.",
@@ -435,6 +459,11 @@ def main() -> int:
     feasible = [t for t in matrix if t.feasible]
     _print_feasibility_report(matrix)
     print(f"\n▶ Build decision: {len(feasible)}/{len(matrix)} targets are possible in this local environment.\n")
+
+    if feasible and not run_checks():
+        print("Product checks failed. No targets built.", file=sys.stderr)
+        _persist_report(matrix, False)
+        return 1
 
     # Build each feasible target.
     print("▶ Building targets...")

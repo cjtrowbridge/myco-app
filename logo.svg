@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Myco — smiling fly agaric with a tiny leaf</title>
+  <defs>
+    <linearGradient id="cap" x2=".3" y2="1">
+      <stop stop-color="#ff8363"/><stop offset=".55" stop-color="#fc4845"/><stop offset="1" stop-color="#cd2442"/>
+    </linearGradient>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#f5b57d"/><stop offset=".52" stop-color="#fff3cc"/><stop offset="1" stop-color="#ffdfa3"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#302039" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#74d2aa" d="M184 421Q68 445 53 342Q125 342 184 421Z"/>
+    <path fill="#4aaf8c" d="M326 427Q341 333 453 330Q446 428 326 427Z"/>
+    <path fill="url(#cap)" d="M37 257C32 182 141 49 247 43C358 36 466 166 475 239C486 314 372 332 261 333C147 338 41 328 37 257Z"/>
+    <path fill="#ffb180" d="M51 275C72 219 425 198 465 257C471 293 402 332 257 336C122 340 62 313 51 275Z"/>
+    <path fill="url(#cream)" d="M178 248C170 313 108 367 145 420C180 469 329 468 366 416C404 362 344 307 331 243Q257 229 178 248Z"/>
+  </g>
+  <g fill="#fff5d9" transform="rotate(-4 256 200)">
+    <ellipse cx="252" cy="101" rx="51" ry="29"/>
+    <ellipse cx="135" cy="168" rx="33" ry="22" transform="rotate(-35 135 168)"/>
+    <ellipse cx="368" cy="159" rx="38" ry="25" transform="rotate(32 368 159)"/>
+    <ellipse cx="229" cy="192" rx="24" ry="18"/>
+    <circle cx="420" cy="213" r="11"/>
+  </g>
+  <g fill="#302039">
+    <ellipse cx="208" cy="335" rx="13" ry="19"/><ellipse cx="304" cy="335" rx="13" ry="19"/>
+  </g>
+  <g fill="white"><circle cx="204" cy="329" r="5"/><circle cx="300" cy="329" r="5"/></g>
+  <g fill="#ff907c"><ellipse cx="185" cy="363" rx="18" ry="10"/><ellipse cx="327" cy="363" rx="18" ry="10"/></g>
+  <path d="M239 357Q255 382 273 357" fill="none" stroke="#302039" stroke-width="10" stroke-linecap="round"/>
+  <path fill="#ffcf60" d="M405 52Q409 82 439 87Q410 91 405 123Q399 91 371 87Q400 82 405 52Z"/>
+</svg>

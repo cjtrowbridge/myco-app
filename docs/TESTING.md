@@ -1,6 +1,6 @@
 # Verification and qualification
 
-This document specifies checks to run as capabilities arrive. The current repository supplies structural documentation checks and starter build-driver tests. The product scenarios below are acceptance procedures awaiting implementation and execution. They are not results.
+This document specifies checks to run as capabilities arrive. The current repository supplies documentation checks, driver regressions and Go session tests. The product scenarios below are acceptance procedures awaiting implementation and execution. They are not results.
 
 ## Evidence
 
@@ -10,7 +10,7 @@ Use the Myco ID in the plan and test name or fixture metadata. Record one verdic
 
 | ID and case | Environment and action | Expected observation | Actual observation and evidence | Verdict |
 | --- | --- | --- | --- | --- |
-| NAV-001 · switch with draft | Candidate phone build, type then change tabs twice | Same draft, target, caret and scroll anchor | No product build yet | Untested |
+| NAV-001 · switch with draft | Candidate phone build, type then change tabs twice | Same draft, target, caret and scroll anchor | Illustrative empty result | Untested |
 | FEED-004 · independent discovery | Four isolated profiles, original author stopped | Fresh fourth reader verifies the publication from the third alone | Upstream provider discovery unavailable | Blocked |
 
 Record revision, artifact identity, dependencies, build flags, command or exact inputs, platform, device, viewport, locale, toolchain, workload, seed, timing conditions and thresholds as applicable. Include observed values, sanitized evidence location, responsible person or task, remaining gaps and retest disposition. Use synthetic data, disposable profiles and authorized devices. Keep raw traces, microphone data, secrets, contacts and private screenshots out of the repository.
@@ -41,7 +41,7 @@ The first command exercises the ten governing files. Use simple relative inline 
 
 Run the second command above for the documentation and existing build regression suite. The driver tests substitute controlled build outcomes. Check no feasible targets, a failed target alongside an old artifact and a failed fresh build that must not launch. The expected simulated failure messages can appear during successful tests. Check the test runner's verdict.
 
-When implementing the A00 gate, run deterministic application tests and applicable static and source checks before app compilation by the canonical host path. Inject one failing test and then a failed source check. A compiler marker must stay absent in each case. Demonstrate nonzero propagation from a failed compiler and no successful product status from an empty test command. Remove the faults and rerun to a fresh artifact. These are pending gates.
+When changing the A00 gate, run deterministic application tests and applicable static and source checks before app compilation by the canonical host path. Inject one failing test and then a failed source check. A compiler marker must stay absent in each case. Demonstrate nonzero propagation from a failed compiler and no successful product status from an empty test command. Remove the faults and rerun to a fresh artifact. The current gate covers Python checks, Go session tests and host vet.
 
 Use `python3 scripts/build.py --verify` on a configured host. Record which feasible targets succeeded, which were excluded and why, and whether timestamps and hashes belong to this invocation. Use `python3 scripts/run_artifact.py --fresh` for a new host build and launch. Verify the exact artifact being described. See [build steps](../playbooks/build-and-release.md). Keep application traffic observations separate from toolchain downloads.
 

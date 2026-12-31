@@ -42,6 +42,8 @@ Use a versioned local representation for app-owned preferences and drafts. Seria
 
 ## Network boundary
 
+**Current development exception.** The Android debug APK contacts GitHub directly for [development updates](android.md#development-updates). This discloses request timing and address to GitHub. The following onion-only contract applies to the intended product. Retire or replace direct checks before claiming it.
+
 The proposed library maps typed identifiers to permitted onion service operations. Application exchanges, including discovery, redirects, attachments, retries and media, stay within that boundary. Account separately for required Tor infrastructure. Never substitute an exit circuit, public gateway, normal web request, public swarm, arbitrary proxy, direct peer connection or external name lookup on outage.
 
 The host controls additional surfaces. Keep app icons, fonts, baseline speech and supported decoders local. No automatic URL previews, web fonts, external XML resources, analytics, codec downloads or hidden update probes. A link in an article is content. Treat external handoff as an unresolved explicit policy and keep it inert until decided. Audit optional additions such as voice packs under the same policy. Check actual process behavior independently of library tests in [network trials](TESTING.md#network).

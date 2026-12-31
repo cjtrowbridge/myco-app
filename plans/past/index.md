@@ -2,5 +2,6 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-00-23-00 | plans/past/2026-12-30-23-49-50_first-myco-build.md | Rename the Go module and build the first Myco shell | Complete the A00 build gate and prove A01 tab navigation and restoration with labeled local samples.
 2026-08-24-13-05-22 | plans/past/2026-08-19-10-55-32_build-pipeline-implementation.md | Implement Ebitengine Build Pipeline | Replace the Markdown-repair scaffold with a no-flag cross-platform build pipeline that compiles Ebitengine apps for all feasible local targets and validates produced artifacts.
 2026-08-23-23-25-59 | plans/past/2026-08-17-14-30-00_bootstrap-agentic-pipelines.md | Bootstrap Agentic Pipelines host integration | Add the non-running host scaffold required to use Agentic Pipelines for this Ebitengine CI/CD boilerplate.

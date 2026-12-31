@@ -4,6 +4,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import contextlib
+import io
 from unittest.mock import patch
 
 import build
@@ -11,11 +13,19 @@ import run_artifact
 
 
 class BuildOutcomeTests(unittest.TestCase):
+    def setUp(self):
+        # Driver errors here are intentional. Keep normal build output readable.
+        for redirect in (contextlib.redirect_stdout, contextlib.redirect_stderr):
+            capture = redirect(io.StringIO())
+            capture.__enter__()
+            self.addCleanup(capture.__exit__, None, None, None)
+
     def run_driver(self, matrix, args):
         with (patch.object(sys, "argv", ["build.py", *args]),
               patch.object(build, "build_target_matrix", return_value=matrix),
               patch.object(build, "_print_feasibility_report"),
               patch.object(build, "_run_build"),
+              patch.object(build, "run_checks", return_value=True),
               patch.object(build, "_persist_report")):
             return build.main()
 
@@ -41,3 +51,27 @@ class BuildOutcomeTests(unittest.TestCase):
             self.assertEqual(run_artifact.main(), 1)
             self.assertEqual(run.call_count, 1)
             self.assertEqual(Path(run.call_args.args[0][1]).name, "build.py")
+
+    def test_gate_stops_compilation(self):
+        target = build.Target("linux", "amd64", "linux", "", "latest")
+        for checks in ([], [[]], [["tests"]], [["tests"], ["vet"]]):
+            with (self.subTest(checks=checks),
+                patch.object(sys, "argv", ["build.py"]),
+                patch.object(build, "build_target_matrix", return_value=[target]),
+                patch.object(build, "_print_feasibility_report"),
+                patch.object(build, "product_checks", return_value=checks),
+                patch.object(build.subprocess, "run", side_effect=[None]*(len(checks)-1)+[subprocess.CalledProcessError(1, "check")]),
+                patch.object(build, "_persist_report"),
+                patch.object(build, "_run_build") as compile_target
+            ):
+                self.assertEqual(build.main(), 1)
+                compile_target.assert_not_called()
+
+
+class AndroidVersionTests(unittest.TestCase):
+    def test_build_codes_advance_even_with_clock_skew(self):
+        epoch = 1735689600
+        code = build.android_debug.build_code(1, epoch + 100)
+        self.assertEqual(code, 100)
+        self.assertEqual(build.android_debug.build_code(code, epoch + 100), 101)
+        self.assertEqual(build.android_debug.build_code(code, epoch + 50), 101)

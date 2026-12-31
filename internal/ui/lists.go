@@ -5,6 +5,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"image"
+	"strings"
 )
 
 func (c canvas) field(id, value, hint string, x, y, w int) {
@@ -134,7 +135,12 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 		count++
 		height := 182
 		var lines []string
-		if p.Title == "" {
+		if p.Memo != "" {
+			if transcript := strings.TrimSpace(p.Line1); transcript != "" {
+				lines = c.lines("“"+transcript+"”", w-32, 16)
+			}
+			height = 134 + len(lines)*25
+		} else if p.Title == "" {
 			lines = c.lines(p.Line1, w-32, 16)
 			height = 90 + len(lines)*25
 		}
@@ -151,23 +157,27 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 		v.label(p.Author[:1], x+29, y+40, -16, 30, bg)
 		v.label(p.Author, x+64, y+30, -17, w-76, white)
 		v.label(kind+"  ·  "+p.When, x+64, y+51, 13, w-76, muted)
-		if lines != nil {
+		if p.Memo != "" || lines != nil {
+			baseline := y + 91
+			if p.Memo != "" {
+				baseline += 44
+				action := "Play"
+				if c.playing == p.Memo {
+					action = "Stop"
+				}
+				v.label("Voice Memo", x+54, y+99, -17, w-154, mint)
+				v.box(x+w-88, y+68, 72, 48, blue)
+				v.label(action, x+w-69, y+98, -16, 52, white)
+				start, end := max(top, y+66), min(bottom, y+118)
+				if end-start >= 48 {
+					v.button("play:"+p.Memo, action+" voice memo", x+16, start, w-32, end-start)
+				}
+			}
 			for j, line := range lines {
-				row := y + 91 + j*25
+				row := baseline + j*25
 				if row >= top && row < bottom+22 {
 					v.label(line, x+16, row, 16, w-30, white)
 				}
-			}
-		} else if p.Memo != "" {
-			label := "Play voice memo"
-			if c.playing == p.Memo {
-				label = "Stop playback"
-			}
-			v.label(label, x+18, y+108, -18, w-36, mint)
-			v.label(p.Line1, x+18, y+150, 15, w-36, white)
-			start, end := max(top, y+68), min(bottom, y+174)
-			if end-start >= 36 {
-				v.button("play:"+p.Memo, label, x, start, w, end-start)
 			}
 		} else {
 			v.label(p.Title, x+16, y+94, -21, w-30, white)

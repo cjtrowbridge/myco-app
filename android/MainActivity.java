@@ -260,6 +260,10 @@ public class MainActivity extends Activity implements Host {
                 case "camera": emoji="📷"; break;
                 case "video": emoji="📹"; break;
             }
+            if(id.startsWith("play:")){
+                emoji="🔊";
+                button.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+            }
             if(emoji!=null){
                 button.setPadding(0,0,0,0);
                 button.setTextSize(22);

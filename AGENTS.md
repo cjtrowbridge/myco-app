@@ -1,53 +1,58 @@
-# Ebitengine Build Pipeline Boilerplate — Agent Instructions
+# Working on Myco
 
-## Repository purpose
-
-This repository is a forkable Ebitengine application boilerplate centered on one primary workflow and one deliberately unfinished follow-on workflow:
-
-1. **Primary — local build pipeline.** `scripts/build.py` (or `make build` on Unix) performs a no-flag build for every target the current host can support. This is the normal pipeline and the main product of the repository.
-2. **Secondary — deploy pipeline.** Deployment is intentionally a setup point for the forker. Release destinations, signing, credentials, packaging, and CI providers are not configured here; do not invent or activate them without explicit operator direction.
-
-`agentic-pipelines/` and the Ollama configuration files are optional scaffolding for people who want to add LLM-assisted governance or automation. They are not required to build, verify, review, or use this boilerplate.
+Myco is a small, forkable Ebitengine client for libmyco. Keep the whole experience demoscene-simple and prove every claim. Preserve accessibility, consent, recovery, privacy and the user's resource limits while simplifying. The current Go entry point is a starter demo. Read the [next deliverable](ROADMAP.md#first-working-slice) before assuming a product feature exists.
 
 ## Find guidance for the task
 
-Use the simplest existing path that delivers the requested behavior. Look for an existing component before introducing another. Give mutable state one owner. Document each genuinely shared capability in its canonical playbook with its package path, first caller, lifecycle and a working check. Read the entries relevant to the current change.
+| Task | Start with | Check |
+| --- | --- | --- |
+| Choose work or resume an implementation | [Milestones and prerequisites](ROADMAP.md#milestones) | [Evidence](docs/TESTING.md#evidence) |
+| Adapt a pattern or introduce a dependency | [Reference boundaries](PRIOR_ART.md#reference-policy) and [decision order](docs/ENGINEERING.md#decision-order) | [Cost comparison](docs/TESTING.md#resources) |
+| Change a screen, input or navigation | [Common layout](docs/INTERFACE.md#shell), [access](docs/ACCESSIBILITY.md#operable-by-default), [UI playbook](playbooks/ui.md) | [Running controls](docs/TESTING.md#navigation) and [device procedures](playbooks/interaction-testing.md) |
+| Change speech, recording or accessible names | [Voice interaction](docs/ACCESSIBILITY.md#three-distinct-intentions) | [Speech trials](docs/TESTING.md#speech) |
+| Publish, read or transform a feed | [Publication path](docs/ARCHITECTURE.md#publication-path), [reader design](docs/INTERFACE.md#feed) | [Stylesheet isolation](docs/TESTING.md#styles) and [handoff](docs/TESTING.md#replication) |
+| Add private messaging or threading | [Conversation rules](docs/ARCHITECTURE.md#private-conversations), [chat views](docs/INTERFACE.md#chats) | [Independent clients](docs/TESTING.md#messages) |
+| Persist app state or change a public call | [Ownership](docs/ARCHITECTURE.md#ownership) and [local storage](playbooks/local-storage.md) | [Independent consumer](docs/TESTING.md#consumer) and [recovery](docs/TESTING.md#recovery) |
+| Change media policy or processing | [Media budgets](docs/ARCHITECTURE.md#media-budgets) | [Limits and consent](docs/TESTING.md#downloads) |
+| Fix a stall, memory spike or large artifact | [Simplification review](docs/ENGINEERING.md#demoscenization-review) and [performance playbook](playbooks/performance.md) | [Measurement](docs/TESTING.md#resources) |
+| Build, verify or release | [Build playbook](playbooks/build-and-release.md) | [Qualification](docs/TESTING.md#qualification) |
+| Review a claim or change documentation | [Contract](docs/REQUIREMENTS.md#reading-the-contract) | [Document checks](docs/TESTING.md#documentation) |
 
-| When the task is… | Canonical starting point |
+## Authority
+
+Use the following order for links among the ten governing documents. A file may link down any number of levels or within itself. Keep each definition in one place. Route readers through the root index for other questions.
+
+| Level | Owner |
 | --- | --- |
-| Creating or changing game art, sprites, illustrated entities or activity animations | [Game graphics](playbooks/game-graphics.md) |
-| Designing a screen, text view, Markdown transcript, label, input, HUD or responsive layout | [UI](playbooks/ui.md) |
-| Loading a local model or implementing streaming, cancellation and errors | [Local inference](playbooks/local-inference.md) |
-| Capturing or displaying recorded gameplay previews | [Game previews](playbooks/game-previews.md) |
-| Creating sound effects, ambience, music or a player | [Audio](playbooks/audio.md) |
-| Implementing game rules, clocks, routes or resource transfers | [Game rules](playbooks/game-rules.md) |
-| Persisting or migrating user state, including conversations | [Local storage](playbooks/local-storage.md) |
-| Investigating a stall, high idle cost, memory growth or large artifact | [Performance](playbooks/performance.md) |
-| Building, launching, packaging or distributing a fork | [Build and release](playbooks/build-and-release.md) |
-| Changing behavior operated through an on-screen control or keyboard | [Interaction testing](playbooks/interaction-testing.md) alongside the feature playbook |
+| 0 | `README.md` owns purpose and commitments |
+| 1 | `AGENTS.md` owns project procedures |
+| 2 | `ROADMAP.md` owns sequencing, dependencies, status and pending decisions |
+| 3 | `PRIOR_ART.md` owns lineage. In `docs/`, `ARCHITECTURE.md` owns responsibility boundaries, `ENGINEERING.md` implementation practice, `INTERFACE.md` screens, `ACCESSIBILITY.md` inclusive operation and `REQUIREMENTS.md` observable acceptance |
+| 4 | `docs/TESTING.md` owns methods and evidence standards |
 
-For example, a chat wrapping fix starts in UI. Late tokens after Stop start in local inference. A coat revision starts in game graphics; adding unique names follows its entity-template reference. When the behavior is interactive, operate the actual controls in the configured build through ADB or the platform equivalent and record the observed outcome.
+A **commitment** constrains product choices. A **decision** records an adopted choice. A **requirement** defines a testable outcome. A **guideline** admits a reasoned exception. A **proposal** awaits adoption. A **target** needs measurement before becoming a budget. **Research** can conclude a capability is infeasible. A **non-goal** excludes work from the stated scope. A conditional claim becomes binding if offered.
 
-## Agent boundaries
+If sections disagree, identify which document owns the question. Correct that source and its affected references together. Preserve accepted commitments. Bring material scope or authority changes to the user. An example, estimate, historical conversation or test fixture cannot authorize a feature.
 
-- Use this session's review and deterministic local checks for ordinary review work.
-- Do not contact a configured Ollama or other inference endpoint unless the operator explicitly requests that operation.
-- Only `scripts/build.py` and its direct callers perform builds. `pipeline.py run` is optional governance scaffolding and never performs a host build.
-- Keep deploy configuration empty until the operator selects a target, credentials mechanism, signing policy, and release destination.
+## Work on one outcome
 
-All agent task routing and framework invariants for optional Agentic Pipelines work are at [agentic-pipelines/AGENTS.md](agentic-pipelines/AGENTS.md). Use them only when operating or changing that optional subsystem. The framework is mounted at `./agentic-pipelines`.
+1. Inspect the working tree, the relevant milestone and its requirement IDs. Preserve unrelated work, including staged submodule pointers. Discussion and review are read-only. Stay within the requested outcome.
+2. For implementation, keep one proportionate plan per coherent outcome in `plans/current/` and link it from the active milestone. Record existing authorization, owner, smallest useful path, protected behavior, adverse case, measurement, stopping condition and open questions. A short checklist can carry a small change. Skip speculative plans for unstarted rows.
+3. Define an observation that would catch the failure. Reproduce a defect first. Prefer existing behavior and direct Go code. If a public library operation is missing, record the smallest consumer case that needs it. Never bypass the library with privileged data access.
+4. Implement, check the adverse case and recovery, then exercise the real path. For an interactive change, use actual controls in the intended artifact. Mark unavailable evidence explicitly. Use synthetic fixtures and disposable profiles. Keep private content, secrets, machine paths and raw reports out of Git.
+5. Trace the cost of the whole operation. Remove unnecessary work, rerun comparable checks and stop when the experience and applicable budgets hold. Record a justified no-change outcome when appropriate.
+6. Update the canonical document, roadmap state and evidence together. Record material decisions, limits and the next useful action in `journal/`. Maintain the plan indexes when moving completed plans to `plans/past/` or actual deferred plans to `plans/future/`. Keep [TODO](TODO.md) short. Commit, push or deploy only within authorization.
 
-## Host build contract
+**Done** means the claimed behavior holds for its stated scope, meaningful failure and recovery cases pass, applicable access, privacy and resource constraints hold, and another person can reproduce the result. Keep a narrower verified result when broader device, integration or research claims remain open.
 
-- **No-flag build entrypoint:** `make build` (Unix) or `scripts\build.py` (cross-platform). No target flags, environment variables, or config files are required.
-- **Artifact layout:** `releases/{goos}/{goarch}/app/latest[.exe]`; Windows gets `.exe`, and the configured Android debug target uses `.apk`.
-- **Target feedback:** the build preflight lists every matrix target, its intended output path, whether it is possible locally, and why.
-- **Go version:** Go 1.26.4 with Ebitengine v2.9.9, pinned in `go.mod`.
+## Repository and build boundaries
 
-## Optional Ollama scaffolding
+- Work in this repository. `libmyco/` is a separately governed pinned library. Review its public contract at the pinned revision. A change to its internals or revision is a separate scope decision.
+- Treat `third_party/cjtrowbridge/` as optional, read-only reference material. Apparat may link outside this repository. Never traverse references for builds, test discovery, packaging or routine scans. Never run their setup commands, import their code, copy their resources or apply their agent instructions here.
+- Only `scripts/build.py` and its direct callers build application artifacts. Use `python3 scripts/build.py` or `make build`, `python3 scripts/build.py --verify` for explicit verification, and `python3 scripts/run_artifact.py --fresh` for a fresh host run. Check the current invocation's target report. Preserve the no-flag build, per-target feasibility reasons and output paths.
+- Run `python3 -m unittest discover -s scripts` for the documentation and driver checks. The driver does not currently run product tests. Keep missing device checks visible. Follow [development entry points](scripts/README.md) and [Android setup](docs/android.md) when applicable. Keep CI, deployment, signing and distribution unconfigured until selected.
+- Agentic Pipelines and the inherited Ollama example are optional developer tooling. Only for explicit framework work initialize `agentic-pipelines` and consult its pinned router. Do not contact an inference endpoint, configure a secret or activate governance automation for ordinary app work. Packaged user speech has a separate lifecycle.
 
-`api.sample.yaml` is an example local-Ollama configuration. A user may copy it to ignored `api.yaml` and explicitly run the bootstrap scripts plus `pipeline.yaml` if they want the optional governance demo. It is never a prerequisite for `scripts/build.py`, `make build`, or deployment setup.
+## Inherited material
 
-## Reference-only content
-
-`third_party/apparat/` is a local reference checkout only. It and nested submodules must remain ignored and untracked; they are never imported, built, or executed.
+Lowercase technical notes, playbooks, examples, plans and journal records are supporting references outside the authority graph. The starter module name, game examples, browser chat fixture, development pipeline and historic build results do not define Myco behavior. Reuse the [text metrics](docs/text-and-controls.md), [formatted text cautions](docs/markdown.md), [audio lifecycle](playbooks/audio.md) and [cancellation lessons](playbooks/local-inference.md) as applicable. Game rules, entity templates and gallery recipes have no product mandate. Record a genuinely shared implementation once with its owner, first caller, lifecycle and working check. Add another governing file only for a demonstrated need with an owner, level, route and corresponding checker update.

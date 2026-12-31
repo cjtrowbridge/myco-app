@@ -1,3 +1,9 @@
 [submodule "agentic-pipelines"]
 	path = agentic-pipelines
 	url = https://github.com/cjtrowbridge/agentic-pipelines.git
+[submodule "libmyco"]
+	path = libmyco
+	url = https://github.com/cjtrowbridge/libmyco.git
+[submodule "third_party/cjtrowbridge/stmpck"]
+	path = third_party/cjtrowbridge/stmpck
+	url = https://github.com/cjtrowbridge/stmpck.git

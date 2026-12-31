@@ -126,7 +126,7 @@ func (g *Game) Draw(dst *ebiten.Image) {
 	tw := (w - 32) / 4
 	for i, name := range session.Names {
 		xx := x + 10 + i*(tw+4)
-		active := session.Tab(i) == g.Tab
+		active := g.composer.Mode == "" && session.Tab(i) == g.Tab
 		fill := panel
 		desc := name
 		if active {

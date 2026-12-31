@@ -23,3 +23,7 @@ On Pixel 4a, drag down from a chat row. The row stays closed and the Android sea
 Build 63020571 passed verification for five feasible targets, Go session tests and vet, and ten Python checks. APK size 4,977,271 bytes. The packaged mipmap resolves to the original PNG on legacy systems and adaptive XML on API 26 and later. Pixel 4a App info showed the root network reaching the circular edge.
 
 On Pixel 4a, type two lines into New post. Dismiss through Chats, Feed, Settings and My Profile, reopening between attempts. The profile stayed unchanged. Open Write and tap Post once. Both lines appeared in one profile entry. Open Voice memo, tap Record with microphone permission unset, dismiss the system prompt and confirm the denial status. No audio was recorded. On a consenting device, still check live recording, interruptions, maximum duration, preview, discard and playback after posting. Remote publication remains outside this sample.
+
+## Composer tab selection
+
+Build 63021409 passed the five feasible build targets. On Pixel 4a, open New post from Chats and check all four tab backgrounds, underlines and accessibility names. None indicated selection. Tapping Feed closed the editor and selected Feed. Opening Voice memo cleared selection again. Cancel restored Feed.

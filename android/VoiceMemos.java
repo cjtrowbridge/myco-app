@@ -104,22 +104,22 @@ final class VoiceMemos {
         boolean same=file!=null && file.getName().equals(playing);
         stopPlay();
         if(same)return;
-        if(file==null || !file.isFile()){unavailable();return;}
+        if(file==null || !file.isFile()){unavailable("Audio file missing. Check the saved draft.");return;}
         try{
             player=new MediaPlayer();
             playing=file.getName();
             player.setDataSource(file.getAbsolutePath());
             player.setOnPreparedListener(p->{if(p==player)p.start();});
             player.setOnCompletionListener(p->{if(p==player)stopPlay();});
-            player.setOnErrorListener((p,what,extra)->{if(p==player)unavailable();return true;});
+            player.setOnErrorListener((p,what,extra)->{if(p==player)unavailable("Android playback error "+what+" ("+extra+"). Check the audio file.");return true;});
             player.prepareAsync();
             Mobilegame.action("playing",playing);
-        }catch(IOException | RuntimeException e){unavailable();}
+        }catch(IOException | RuntimeException e){unavailable("Cannot open the audio file ("+e.getClass().getSimpleName()+").");}
     }
 
-    private void unavailable(){
+    private void unavailable(String cause){
         stopPlay();
-        Toast.makeText(app,"Voice memo unavailable",Toast.LENGTH_SHORT).show();
+        Toast.makeText(app,cause,Toast.LENGTH_LONG).show();
     }
     private void stopPlay(){
         tts.play("");
@@ -138,7 +138,7 @@ final class VoiceMemos {
                 // Queued game actions may not run until after Activity.resume.
                 Mobilegame.saveDraft(app.draftDir(),draftId,field.getText().toString());
             } catch(Exception e) {
-                Toast.makeText(app,"Could not save draft",Toast.LENGTH_SHORT).show();
+                Toast.makeText(app,"Cannot write the draft to app storage. Check free space.",Toast.LENGTH_LONG).show();
             }
         }
         stopPlay();

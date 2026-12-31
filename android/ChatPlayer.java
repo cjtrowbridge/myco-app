@@ -103,7 +103,7 @@ final class ChatPlayer {
                         + " at=" + (frames.length == 0 ? "unknown" : frames[0]));
                     host.runOnUiThread(new Runnable() {
                         public void run() {
-                            Toast.makeText(host, "Offline speech unavailable. Try Play again.", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(host, "Cannot "+(model==null?"load the offline voice":"play generated speech")+" ("+failure.getClass().getSimpleName()+").", Toast.LENGTH_LONG).show();
                         }
                     });
                 }

@@ -1,10 +1,12 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"github.com/cjtrowbridge/myco-app/internal/session"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 func (g *Game) SetDraftDir(dir string) { g.store = session.DraftStore(dir) }
@@ -18,6 +20,21 @@ func (g *Game) draftStore() session.DraftStore {
 	return g.store
 }
 
+func draftError(action string, err error) string {
+	reason := "App storage reported an I/O error."
+	switch {
+	case errors.Is(err, os.ErrPermission):
+		reason = "Storage access was denied."
+	case errors.Is(err, syscall.ENOSPC):
+		reason = "Device storage is full. Free some space."
+	case errors.Is(err, os.ErrNotExist):
+		reason = "The file is missing. Reopen Drafts."
+	case errors.Is(err, syscall.EROFS):
+		reason = "App storage is read-only."
+	}
+	return "Cannot " + action + ". " + reason
+}
+
 func (g *Game) saveText(remove bool) bool {
 	if g.composer.Mode != "write" {
 		return true
@@ -27,7 +44,11 @@ func (g *Game) saveText(remove bool) bool {
 		value = ""
 	}
 	if err := g.draftStore().SaveText(g.draftID, value); err != nil {
-		g.speechError = "Draft storage unavailable"
+		action := "save this draft"
+		if remove {
+			action = "remove this draft"
+		}
+		g.speechError = draftError(action, err)
 		g.dirty = true
 		return false
 	}
@@ -72,7 +93,7 @@ func (g *Game) loadDrafts() {
 	var err error
 	g.saved, err = g.draftStore().List()
 	if err != nil {
-		g.composer.Status = "Could not open drafts"
+		g.composer.Status = draftError("read drafts", err)
 	}
 	g.dirty = true
 }
@@ -86,7 +107,9 @@ func (c canvas) drafts(x, w int) {
 		if c.composer.Status != "" {
 			text = c.composer.Status
 		}
-		c.label(text, x, 220, 17, w, muted)
+		for i, line := range c.lines(text, w, 17) {
+			c.label(line, x, 220+i*24, 17, w, muted)
+		}
 		return
 	}
 	rows := max(1, (c.h-266)/84)

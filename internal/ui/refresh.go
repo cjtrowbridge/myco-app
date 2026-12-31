@@ -16,8 +16,11 @@ func (c canvas) indicator() {
 		return
 	}
 	if r.Failed && r.Started.IsZero() {
-		c.label("Refresh failed. Tap to retry.", c.w/2-105, 144, -15, 230, peach)
-		c.button("refresh", "Refresh failed. Retry", 0, 114, c.w, session.Reveal)
+		msg := "Cannot read bundled " + session.Names[c.Tab] + " data. Tap to retry."
+		for i, line := range c.lines(msg, c.w-32, 14) {
+			c.label(line, 16, 132+i*20, 14, c.w-32, peach)
+		}
+		c.button("refresh", msg, 0, 114, c.w, session.Reveal)
 		return
 	}
 	// Clip the arrow at the tab strip until the complete disc is exposed.

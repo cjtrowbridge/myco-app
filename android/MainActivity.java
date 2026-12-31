@@ -34,7 +34,7 @@ public class MainActivity extends Activity implements Host {
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==42){
             boolean allowed=results.length>0 && results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
-            Mobilegame.action("voice-status", allowed ? "Access granted. Tap again to start" : "Microphone access denied");
+            Mobilegame.action("voice-status", allowed ? "Access granted. Tap again to start" : "Microphone denied. Allow it in Android app permissions.");
         }
     }
     @Override public void onCreate(Bundle state) {
@@ -271,7 +271,8 @@ public class MainActivity extends Activity implements Host {
                         : android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA;
                     try { startActivity(new android.content.Intent(action)); }
                     catch(android.content.ActivityNotFoundException | SecurityException e){
-                        android.widget.Toast.makeText(this,"Camera unavailable",android.widget.Toast.LENGTH_SHORT).show();
+                        String cause=e instanceof SecurityException ? "Android blocked the camera. Check device restrictions." : "No camera app handles this mode. Enable a camera app.";
+                        android.widget.Toast.makeText(this,cause,android.widget.Toast.LENGTH_LONG).show();
                     }
                     return;
                 }

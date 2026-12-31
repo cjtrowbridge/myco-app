@@ -75,8 +75,11 @@ func (c canvas) compose(x, w int) {
 			c.wave(x, 184+h+5, w)
 		}
 		if status != "" {
-			h -= 27
-			c.label(status, x, 184+h+20, 14, w, peach)
+			lines := c.lines(status, w, 14)
+			h -= 6 + len(lines)*20
+			for i, line := range lines {
+				c.label(line, x, 184+h+18+i*20, 14, w, peach)
+			}
 		}
 		c.box(x, 184, w, h, panel)
 		if c.Sync != nil {
@@ -118,25 +121,29 @@ func (c canvas) compose(x, w int) {
 	if status == "" {
 		status = "For My Profile  ·  Up to 2 minutes"
 	}
-	c.label(status, x, 211, 16, w, muted)
+	rows := c.lines(status, w, 14)
+	for i, line := range rows {
+		c.label(line, x, 193+i*20, 14, w, muted)
+	}
+	shift := max(0, len(rows)-2) * 20
 	if c.composer.Status == "Recording…" {
-		action("stop-record", "Stop recording", x, 230, w, blue)
+		action("stop-record", "Stop recording", x, 230+shift, w, blue)
 	} else if c.composer.Memo != "" {
 		label := "Play preview"
 		if c.playing == c.composer.Memo {
 			label = "Stop playback"
 		}
-		action("preview", label, x, 230, w-114, blue)
-		action("discard", "Discard", x+w-106, 230, 106, panel)
+		action("preview", label, x, 230+shift, w-114, blue)
+		action("discard", "Discard", x+w-106, 230+shift, 106, panel)
 		action("publish", "Post", x, c.h-72, w, blue)
 	} else if !c.busy() {
-		action("record", "Record", x, 230, w, blue)
+		action("record", "Record", x, 230+shift, w, blue)
 	}
 	if c.busy() {
-		c.wave(x, 300, w)
+		c.wave(x, 300+shift, w)
 	}
 	lines := c.lines(c.composer.Text, w, 16)
 	for i, line := range lines[max(0, len(lines)-max(1, (c.h-433)/24)):] {
-		c.label(line, x, 360+i*24, 16, w, white)
+		c.label(line, x, 360+shift+i*24, 16, w, white)
 	}
 }

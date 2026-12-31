@@ -85,7 +85,7 @@ final class SpeechInput {
                 }catch(IOException|RuntimeException|LinkageError e){
                     failed=true;
                     if(field!=null)stopped=true;
-                    emit("speech-error","Transcription unavailable");
+                    emit("speech-error",whisper==null?"Cannot load Whisper. Check free storage.":"Whisper could not decode the audio. Record again.");
                 }
             });
         }
@@ -95,11 +95,13 @@ final class SpeechInput {
             File part=memo==null?null:new File(memo+".part");
             int total=0;
             boolean success=false;
+            String problem="Cannot create the memo file. Check free storage.";
             try(RandomAccessFile out=part==null?null:new RandomAccessFile(part,"rw")){
                 if(out!=null){out.setLength(0);out.seek(44);}
                 if(stopped)return;
                 int min=AudioRecord.getMinBufferSize(RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
-                if(min<0)throw new IOException();
+                if(min<0){problem="Device rejected 16 kHz microphone input.";throw new IOException();}
+                problem="Cannot start the microphone. Check permission or other recording apps.";
                 input=new AudioRecord(MediaRecorder.AudioSource.MIC,RATE,AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,Math.max(min,8192));
                 input.startRecording();
@@ -109,14 +111,16 @@ final class SpeechInput {
                 ByteBuffer bytes=ByteBuffer.allocate(frame.length*2).order(ByteOrder.LITTLE_ENDIAN);
                 int used=0,quiet=0;
                 while(!stopped && total<120*RATE){
+                    problem="Microphone input stopped. Check other recording apps.";
                     int n=input.read(frame,0,Math.min(frame.length,120*RATE-total));
-                    if(n<=0)throw new IOException();
+                    if(n<=0){problem="Microphone read error "+n+". Restart recording.";throw new IOException();}
                     int peak=0;
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)frame[i]));
                     emit("level",Integer.toString(peak));
                     if(out!=null){
                         bytes.clear();
                         bytes.asShortBuffer().put(frame,0,n);
+                        problem="Cannot write audio. Check free storage.";
                         out.write(bytes.array(),0,n*2);
                     }
                     total+=n;
@@ -126,30 +130,36 @@ final class SpeechInput {
                     quiet=peak<400?quiet+n:0;
                     if(used>=RATE && (quiet>=RATE/3 || (used>RATE*3 && quiet>=RATE/12))){chunk(pcm,used);used=quiet=0;}
                 }
+                problem="Cannot stop microphone capture. Restart recording.";
                 input.stop();
                 emit("voice-status","Finishing…");
                 chunk(pcm,used);
+                problem="Cannot finish the memo file. Check free storage.";
                 if(out!=null){out.seek(0);out.write(header(total*2));}
                 success=total>0;
-            }catch(IOException|RuntimeException e){success=false;}
+                if(!success)problem="No audio captured. Record a longer clip.";
+            }catch(SecurityException e){problem="Android blocked recording. Check microphone permission.";success=false;}
+            catch(IOException|RuntimeException e){success=false;}
             finally{
                 if(input!=null)input.release();
                 boolean ok=success && !cancelled;
                 if(part!=null){
-                    if(ok)ok=part.renameTo(memo);
+                    if(ok && !part.renameTo(memo)){ok=false;problem="Cannot save the memo in app storage. Check free space.";}
+                    final String reason=problem;
                     if(!ok)part.delete();
                     if(cancelled)memo.delete();
                     if(detached && !cancelled)app.runOnUiThread(()->{
                         Mobilegame.action("drafts-changed","");
-                        if(!memo.isFile())android.widget.Toast.makeText(app,"Could not save memo",android.widget.Toast.LENGTH_SHORT).show();
+                        if(!memo.isFile())android.widget.Toast.makeText(app,reason,android.widget.Toast.LENGTH_LONG).show();
                     });
                 }
                 final boolean saved=ok;
+                final String cause=problem;
                 decoder.execute(()->app.runOnUiThread(()->{
                     if(current!=this)return;
                     current=null;
                     if(saved && memo!=null)Mobilegame.action("voice-ready",memo.getName());
-                    else Mobilegame.action("voice-status",!saved?"Recording unavailable":failed?"Transcription unavailable":"");
+                    else Mobilegame.action("voice-status",!saved?cause:"");
                     // The text watcher may already have scheduled a frame. Wake the
                     // on-demand renderer after that frame to show the final state.
                     app.getWindow().getDecorView().postOnAnimation(Mobilegame::requestFrame);
@@ -166,7 +176,7 @@ final class SpeechInput {
             stream=file.startWrite();
             stream.write(text.getBytes("UTF-8"));
             file.finishWrite(stream);
-        }catch(IOException e){file.failWrite(stream);Mobilegame.action("speech-error","Transcript could not be saved");}
+        }catch(IOException e){file.failWrite(stream);Mobilegame.action("speech-error","Cannot write transcript. Check free storage.");}
     }
     static byte[] header(int bytes){
         return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)

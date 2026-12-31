@@ -18,7 +18,7 @@ The debug packager chooses the higher of seconds since 2025-01-01 UTC and the pr
 
 After verification, commit `releases/android/arm64/app/latest.apk` with the source and push to main. Compare the raw file with the verified APK. Keep keys private. Older clients that check GitHub Releases need one manual upgrade to switch channels.
 
-Install the first bundled speech build directly over older versions because their 64 MiB ceiling blocks this APK. The new updater limits downloads to 100 MiB and compares SHA-256 with the installed APK. A changed file must carry the installed package and signer and a higher version code. Myco prompts before opening the Android installer with a read-only grant. If Android requests install permission, grant it and check again. Test rejection, cancellation and retained state across an installer handoff before claiming upgrade qualification.
+Install the first bundled speech build directly over builds through 63021409 because their 64 MiB ceiling blocks this APK. The new updater limits downloads to 100 MiB and compares SHA-256 with the installed APK. A changed file must carry the installed package and signer and a higher version code. Myco prompts before opening the Android installer with a read-only grant. If Android requests install permission, grant it and check again. Test rejection, cancellation and retained state across an installer handoff before claiming upgrade qualification.
 
 ## Bundled English speech
 

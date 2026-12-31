@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-12-17-00 | plans/past/2026-12-31-12-13-00_errors.md | Explain failures | Update and app error reporting.
 2026-12-31-02-17-00 | plans/past/2026-12-31-02-00-00_speech-drafts.md | Offline speech and persistent drafts | Android dictation, memos, playback and recovery.
 2026-12-31-01-57-00 | plans/past/2026-12-31-01-56-28_tab-selection.md | Clear tab selection | Check both composers.
 2026-12-31-01-44-00 | plans/past/2026-12-31-01-41-00_composer.md | Post composer and icon | Multiline posts, voice memos and adaptive launcher.

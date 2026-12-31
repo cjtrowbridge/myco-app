@@ -13,3 +13,7 @@ class InterfaceCopyTests(unittest.TestCase):
                         path.read_text(encoding="utf-8"),
                         r'(?i)"[^"\n]*\b(?:sample|demo|local (?:post|profile|draft))\b[^"\n]*"',
                     )
+                    self.assertNotRegex(
+                        path.read_text(encoding="utf-8"),
+                        r'(?i)"(?:Check unavailable|Draft storage unavailable|Refresh failed\. Tap to retry\.|Could not open drafts)"',
+                    )

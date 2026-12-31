@@ -36,6 +36,8 @@ If sections disagree, identify which document owns the question. Correct that so
 
 ## Work on one outcome
 
+For user-facing errors follow the [interface guidance](docs/INTERFACE.md#shell). Check the cause, recovery step and readability of the longest message.
+
 1. Inspect the working tree, the relevant milestone and its requirement IDs. Preserve unrelated work, including staged submodule pointers. Discussion and review are read-only. Stay within the requested outcome.
 2. For implementation, keep one proportionate plan per coherent outcome in `plans/current/` and link it from the active milestone. Record existing authorization, owner, smallest useful path, protected behavior, adverse case, measurement, stopping condition and open questions. A short checklist can carry a small change. Skip speculative plans for unstarted rows.
 3. Define an observation that would catch the failure. Reproduce a defect first. Prefer existing behavior and direct Go code. If a public library operation is missing, record the smallest consumer case that needs it. Never bypass the library with privileged data access.

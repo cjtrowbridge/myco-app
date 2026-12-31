@@ -4,6 +4,8 @@ A person should recognize a messaging app as soon as they see Chats. They should
 
 ## Shell
 
+Explain failures where the person can act on them. Name the operation, give the specific cause and suggest a safe next step. If the cause is unknown, identify the last confirmed stage without guessing. Keep private content, paths and raw exceptions out of messages and logs. Show the whole explanation and expose it to assistive technology.
+
 Keep a compact top strip in a fixed order. Use stable internal IDs independent of translation or icon. Give every tab an accessible name, selected state and visible focus. Keep an option for visible text labels. Pair selected color with a second cue such as an underline. Settings stays last. Start a fresh ordinary session in Chats unless a deliberate destination was chosen.
 
 | ID | Proposed icon and visible title | Main activity | Wide selector → content |

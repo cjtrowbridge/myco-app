@@ -185,11 +185,18 @@ func (g *Game) Draw(dst *ebiten.Image) {
 			c.button("large", "Larger text, "+value, x, 184, w, 68)
 			c.label("Text size resets when you close Myco.", x, 286, 14, w, muted)
 			if g.Check != nil {
-				c.label("APP UPDATES", x, 328, -12, w, mint)
-				c.box(x, 342, w, 78, panel)
-				c.label("Check for updates", x+16, 372, -16, w-24, white)
-				c.label(g.updateStatus, x+16, 401, 13, w-22, muted)
-				c.button("check", "Check for updates. Build "+g.updateStatus, x, 342, w, 78)
+				lines := c.lines(g.updateStatus, w-32, 14)
+				height := 50 + len(lines)*21
+				top := min(342, g.h-80-height)
+				if top >= 332 {
+					c.label("APP UPDATES", x, top-12, -12, w, mint)
+				}
+				c.box(x, top, w, height, panel)
+				c.label("Check for updates", x+16, top+27, -16, w-24, white)
+				for i, line := range lines {
+					c.label(line, x+16, top+50+i*21, 14, w-32, muted)
+				}
+				c.button("check", "Check for updates. Build "+g.updateStatus, x, top, w, height)
 			}
 		}
 		c.indicator()
@@ -259,7 +266,7 @@ func (c canvas) list(x, w int) {
 	}
 	if c.Missing {
 		y := top + i*94
-		c.label("Chat unavailable.", x, y+25, 15, w, peach)
+		c.label("Chat hidden.", x, y+25, 15, w, peach)
 		c.label("Restore chat", x, y+68, -15, w, mint)
 		c.button("restore", "Restore chat", x, y+38, w, 48)
 	}

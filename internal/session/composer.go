@@ -10,7 +10,7 @@ type Composer struct {
 }
 
 func (c *Composer) Close() {
-	// Only text drafts survive dismissal. The host discards unposted audio.
+	// The draft store owns saved entries independently of this editor.
 	*c = Composer{Text: c.Text}
 }
 
@@ -29,6 +29,7 @@ func (c *Composer) Publish() (Post, bool) {
 		}
 		p.Memo = c.Memo
 		p.Title = "Voice memo"
+		p.Line1 = c.Text
 	default:
 		return Post{}, false
 	}

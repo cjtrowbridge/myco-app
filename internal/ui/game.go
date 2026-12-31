@@ -35,6 +35,12 @@ type Game struct {
 	Sync           func([]Control, int, int)
 	Field          string
 	composer       session.Composer
+	store          session.DraftStore
+	draftID        string
+	saved          []session.Saved
+	draftPage      int
+	levels         [48]int
+	speechError    string
 	Voice          func(string)
 	playing        string
 	mine           []session.Post
@@ -104,17 +110,37 @@ func (g *Game) activate(a Action) {
 		}
 		return
 	}
-	if a.ID == "voice-status" {
-		if g.composer.Mode == "voice" {
-			g.composer.Status = a.Text
-			g.dirty = true
+	switch a.ID {
+	case "level":
+		if g.composer.Mode != "" {
+			copy(g.levels[:], g.levels[1:])
+			g.levels[len(g.levels)-1], _ = strconv.Atoi(a.Text)
 		}
 		return
-	}
-	if a.ID == "voice-ready" {
+	case "transcript":
 		if g.composer.Mode == "voice" {
-			g.composer.Memo = a.Text
-			g.composer.Status = "Ready"
+			g.composer.Text = a.Text
+		}
+		return
+	case "drafts-changed":
+		if g.composer.Mode == "drafts" {
+			g.loadDrafts()
+		}
+		return
+	case "speech-error":
+		g.speechError = a.Text
+		return
+	case "voice-status", "voice-ready":
+		if g.composer.Mode == "voice" || g.composer.Mode == "write" {
+			if a.ID == "voice-ready" {
+				if a.Text != "draft-"+g.draftID+"-0.wav" {
+					return
+				}
+				g.composer.Memo = a.Text
+				g.composer.Status = "Ready"
+			} else {
+				g.composer.Status = a.Text
+			}
 			g.dirty = true
 		}
 		return
@@ -169,7 +195,9 @@ func (g *Game) activate(a Action) {
 	}
 	for i, name := range session.Names {
 		if name == a.ID {
-			g.closeComposer()
+			if !g.closeComposer(false) {
+				return
+			}
 			if session.Tab(i) == session.Settings && g.Tab != session.Settings && g.Check != nil {
 				g.Check("settings")
 			}
@@ -182,29 +210,52 @@ func (g *Game) activate(a Action) {
 	}
 	switch a.ID {
 	case "write", "voice":
+		g.openComposer(session.Saved{ID: session.DraftID(), Mode: a.ID})
+	case "drafts":
 		g.refresh = session.Refresh{}
-		g.composer.Mode = a.ID
-		if g.Voice != nil {
-			g.Voice("stop-play")
-		}
-		if a.ID == "write" {
-			g.Field = "post-text"
-		}
+		g.draftPage = 0
+		g.loadDrafts()
+	case "older":
+		g.draftPage++
+	case "newer":
+		g.draftPage = max(0, g.draftPage-1)
+	case "cancel":
+		g.closeComposer(true)
 	case "post-text-focus":
 		g.Field = "post-text"
-	case "record", "stop-record", "preview", "discard":
-		if g.composer.Mode == "voice" && g.Voice != nil {
+	case "record", "stop-record", "preview", "discard", "read", "dictate", "stop-dictation":
+		if g.Voice != nil && (g.composer.Mode == "voice" || g.composer.Mode == "write") {
 			if a.ID == "discard" {
-				g.composer.Memo = ""
-				g.composer.Status = ""
+				g.composer = session.Composer{Mode: "voice"}
+			}
+			if a.ID == "record" || a.ID == "dictate" {
+				if g.busy() {
+					return
+				}
+				g.speechError = ""
+				g.levels = [48]int{}
+			}
+			if a.ID == "stop-dictation" {
+				a.ID = "stop-record"
 			}
 			g.Voice(a.ID)
 		}
 	case "publish":
+		if g.busy() {
+			return
+		}
+		if g.composer.Mode == "write" && strings.TrimSpace(g.composer.Text) != "" && !g.saveText(true) {
+			return
+		}
 		if p, ok := g.composer.Publish(); ok {
-			if p.Memo != "" && g.Voice != nil {
-				g.Voice("keep")
+			if g.Voice != nil {
+				if p.Memo != "" {
+					g.Voice("keep")
+				} else {
+					g.Voice("leave")
+				}
 			}
+			g.composer = session.Composer{}
 			g.mine = append(g.mine, p)
 			g.Switch(session.Profile)
 			g.Lists[session.Profile].Scroll = 0
@@ -213,7 +264,7 @@ func (g *Game) activate(a Action) {
 		g.cameraNotice = true
 	case "back":
 		if g.composer.Mode != "" {
-			g.closeComposer()
+			g.closeComposer(false)
 			return
 		}
 		g.Back()
@@ -261,6 +312,15 @@ func (g *Game) activate(a Action) {
 		g.Missing = false
 	default:
 
+		if strings.HasPrefix(a.ID, "resume:") {
+			for _, d := range g.saved {
+				if a.ID == "resume:"+d.ID {
+					g.openComposer(d)
+					break
+				}
+			}
+			return
+		}
 		if strings.HasPrefix(a.ID, "play:") && g.Voice != nil {
 			g.Voice(a.ID)
 			return
@@ -277,12 +337,6 @@ func (g *Game) activate(a Action) {
 		}
 	}
 }
-func (g *Game) closeComposer() {
-	if g.Voice != nil && (g.composer.Mode == "voice" || g.playing != "") {
-		g.Voice("discard")
-	}
-	g.composer.Close()
-}
 func (g *Game) Update() error {
 	for {
 		select {
@@ -293,6 +347,9 @@ func (g *Game) Update() error {
 		}
 	}
 done:
+	if g.composer.Status == "Finishing…" {
+		ebiten.ScheduleFrame()
+	}
 	if !g.refresh.Started.IsZero() {
 		if g.refresh.Tick(time.Now()) {
 			ebiten.ScheduleFrame()

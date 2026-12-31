@@ -2,6 +2,7 @@ package ui
 
 import (
 	"golang.org/x/image/font"
+	"math"
 	"strings"
 )
 
@@ -31,21 +32,52 @@ func (c canvas) lines(value string, width, size int) []string {
 	return lines
 }
 
-func (c canvas) compose(x, w int) {
-	title := "New post"
-	if c.composer.Mode == "voice" {
-		title = "Voice memo"
+func (g *Game) busy() bool {
+	s := g.composer.Status
+	return s == "Recording…" || s == "Listening…" || s == "Finishing…"
+}
+
+func (c canvas) wave(x, y, w int) {
+	c.box(x, y, w, 34, panel)
+	for i, peak := range c.levels {
+		half := max(1, int(16*math.Sqrt(float64(peak)/32768)))
+		c.box(x+i*w/len(c.levels), y+17-half, max(2, w/len(c.levels)-2), 2*half, mint)
 	}
-	c.label(title, x, 158, -25, w-90, white)
-	c.label("Cancel", x+w-65, 154, -16, 65, mint)
-	c.button("back", "Cancel", x+w-80, 120, 80, 54)
-	action := func(id, label string, y int) {
-		c.box(x, y, w, 54, blue)
-		c.label(label, x+18, y+34, -17, w-28, white)
-		c.button(id, label, x, y, w, 54)
+}
+
+func (c canvas) compose(x, w int) {
+	if c.composer.Mode == "drafts" {
+		c.drafts(x, w)
+		return
+	}
+	red := rgb(0xb7253b)
+	action := func(id, label string, left, y, width int, fill ink) {
+		c.box(left, y, width, 54, fill)
+		if id != "dictate" && id != "stop-dictation" {
+			c.label(label, left+12, y+34, -16, width-18, white)
+		}
+		c.button(id, label, left, y, width, 54)
+	}
+	status := c.composer.Status
+	if c.speechError != "" {
+		status = c.speechError
 	}
 	if c.composer.Mode == "write" {
-		h := c.h - 270
+		c.label("New post", x, 158, -25, w-118, white)
+		if c.Voice != nil && !c.busy() {
+			c.label("Read / Stop", x+w-104, 153, -15, 104, mint)
+			c.button("read", "Read post aloud or stop", x+w-112, 119, 112, 54)
+		}
+		y := c.h - 72
+		h := y - 196
+		if c.busy() {
+			h -= 40
+			c.wave(x, 184+h+5, w)
+		}
+		if status != "" {
+			h -= 27
+			c.label(status, x, 184+h+20, 14, w, peach)
+		}
 		c.box(x, 184, w, h, panel)
 		if c.Sync != nil {
 			c.button("post-text", c.composer.Text, x, 184, w, h)
@@ -59,31 +91,52 @@ func (c canvas) compose(x, w int) {
 			}
 			c.button("post-text-focus", "Write a post", x, 184, w, h)
 		}
-		action("publish", "Post", c.h-72)
+		right := x + w
+		if c.Voice != nil {
+			if c.composer.Status == "Listening…" {
+				action("stop-dictation", "Stop dictation", right-56, y, 56, blue)
+			} else {
+				action("dictate", "Dictate post", right-56, y, 56, blue)
+			}
+			right -= 64
+		}
+		action("cancel", "Cancel", right-96, y, 96, red)
+		if !c.busy() {
+			action("publish", "Post", x, y, right-x-104, blue)
+		} else {
+			c.box(x, y, right-x-104, 54, panel)
+			c.label("Post", x+12, y+34, -16, w, muted)
+		}
 		return
 	}
-	c.label("For My Profile", x, 205, -17, w, white)
+	c.label("Voice memo", x, 158, -24, w-106, white)
+	action("cancel", "Cancel", x+w-96, 121, 96, red)
 	if c.Voice == nil {
-		c.label("Recording is available on Android.", x, 248, 16, w, muted)
+		c.label("Recording is available on Android.", x, 232, 16, w, muted)
 		return
 	}
-	status := c.composer.Status
 	if status == "" {
-		status = "Up to 2 minutes"
+		status = "For My Profile  ·  Up to 2 minutes"
 	}
-	c.label(status, x, 244, 16, w, muted)
-	switch {
-	case status == "Recording…":
-		action("stop-record", "Stop recording", 270)
-	case c.composer.Memo != "":
+	c.label(status, x, 211, 16, w, muted)
+	if c.composer.Status == "Recording…" {
+		action("stop-record", "Stop recording", x, 230, w, blue)
+	} else if c.composer.Memo != "" {
 		label := "Play preview"
 		if c.playing == c.composer.Memo {
 			label = "Stop playback"
 		}
-		action("preview", label, 270)
-		action("discard", "Discard recording", 336)
-		action("publish", "Post", c.h-72)
-	default:
-		action("record", "Record", 270)
+		action("preview", label, x, 230, w-114, blue)
+		action("discard", "Discard", x+w-106, 230, 106, panel)
+		action("publish", "Post", x, c.h-72, w, blue)
+	} else if !c.busy() {
+		action("record", "Record", x, 230, w, blue)
+	}
+	if c.busy() {
+		c.wave(x, 300, w)
+	}
+	lines := c.lines(c.composer.Text, w, 16)
+	for i, line := range lines[max(0, len(lines)-max(1, (c.h-433)/24)):] {
+		c.label(line, x, 360+i*24, 16, w, white)
 	}
 }

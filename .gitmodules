@@ -7,3 +7,6 @@
 [submodule "third_party/cjtrowbridge/stmpck"]
 	path = third_party/cjtrowbridge/stmpck
 	url = https://github.com/cjtrowbridge/stmpck.git
+[submodule "third_party/speech/whisper.cpp"]
+	path = third_party/speech/whisper.cpp
+	url = https://github.com/ggml-org/whisper.cpp.git

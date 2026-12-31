@@ -23,12 +23,18 @@ public class MainActivity extends Activity implements Host {
     private boolean back;
     private DevUpdates updates;
     private VoiceMemos memos;
+    public String draftDir(){
+        java.io.File dir=new java.io.File(getFilesDir(),"drafts");
+        dir.mkdirs();
+        return dir.getAbsolutePath();
+    }
+    EditText postField(){return controls.findViewWithTag("post-text");}
     public void voice(String command){runOnUiThread(()->memos.command(command));}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==42){
             boolean allowed=results.length>0 && results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
-            Mobilegame.action("voice-status", allowed ? "Tap Record to start" : "Microphone access denied");
+            Mobilegame.action("voice-status", allowed ? "Access granted. Tap again to start" : "Microphone access denied");
         }
     }
     @Override public void onCreate(Bundle state) {
@@ -246,7 +252,10 @@ public class MainActivity extends Activity implements Host {
             switch(id){
                 case "search": emoji="🔍"; break;
                 case "options": emoji="🗄️"; break;
-                case "write": emoji="📝"; break;
+                case "write": emoji="✏️"; break;
+                case "drafts": emoji="📝"; break;
+                case "dictate": emoji="🎤"; break;
+                case "stop-dictation": emoji="⏹️"; break;
                 case "voice": emoji="🎤"; break;
                 case "camera": emoji="📷"; break;
                 case "video": emoji="📹"; break;
@@ -278,7 +287,7 @@ public class MainActivity extends Activity implements Host {
                 }
             });
             controls.addView(button,params);
-            if(id.equals("back")) back=true;
+            if(id.equals("back") || id.equals("cancel")) back=true;
         });
     }
     @Override public void onBackPressed(){if(back) Mobilegame.action("back","");else moveTaskToBack(true);}

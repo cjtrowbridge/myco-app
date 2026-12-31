@@ -25,6 +25,7 @@ final class DevUpdates {
     private final int installed;
     private boolean checking, closed, visible;
     private int offer;
+    private String responseTag;
     private AlertDialog prompt;
 
     DevUpdates(MainActivity activity) {
@@ -47,13 +48,17 @@ final class DevUpdates {
             File partial = null;
             try {
                 partial = File.createTempFile("myco-", ".part", activity.getCacheDir());
-                byte[] digest = download(partial);
+                android.content.SharedPreferences prefs=activity.getSharedPreferences("updates",0);
+                String tag=prefs.getInt("installed",0)==installed?prefs.getString("etag",null):null;
+                byte[] digest = download(partial,tag);
+                if(digest==null){finish(0,"No newer build");return;}
                 MessageDigest local = MessageDigest.getInstance("SHA-256");
                 try (InputStream in = new FileInputStream(activity.getApplicationInfo().sourceDir)) {
                     byte[] buffer = new byte[16384];
                     for (int n; (n = in.read(buffer)) != -1;) local.update(buffer, 0, n);
                 }
                 if (Arrays.equals(digest, local.digest())) {
+                    prefs.edit().putInt("installed",installed).putString("etag",responseTag).apply();
                     finish(0, "No newer build");
                     return;
                 }
@@ -129,9 +134,9 @@ final class DevUpdates {
         return apk.versionCode;
     }
 
-    private static byte[] download(File file) throws Exception {
-        int limit = 64 * 1024 * 1024;
-        long deadline = android.os.SystemClock.elapsedRealtime() + 90000;
+    private byte[] download(File file,String tag) throws Exception {
+        int limit = 100 * 1024 * 1024;
+        long deadline = android.os.SystemClock.elapsedRealtime() + 900000;
         HttpsURLConnection con = (HttpsURLConnection) new URL(CHANNEL).openConnection();
         try {
             con.setConnectTimeout(8000);
@@ -139,7 +144,11 @@ final class DevUpdates {
             con.setInstanceFollowRedirects(false);
             con.setUseCaches(false);
             con.setRequestProperty("Accept-Encoding", "identity");
-            if (con.getResponseCode() != 200) throw new IOException();
+            if(tag!=null)con.setRequestProperty("If-None-Match",tag);
+            int code=con.getResponseCode();
+            if(code==304 && tag!=null)return null;
+            if(code!=200)throw new IOException();
+            responseTag=con.getHeaderField("ETag");
             int length = con.getContentLength();
             if (length > limit) throw new IOException();
             MessageDigest sha = MessageDigest.getInstance("SHA-256");

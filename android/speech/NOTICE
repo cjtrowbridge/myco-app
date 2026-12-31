@@ -1,0 +1,7 @@
+Adapted from cjtrowbridge/apparat 58e10447ccb537eef483302e710ad43c37263c89
+https://github.com/cjtrowbridge/apparat
+CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+PocketModel, ChatPlayer, SpeechPhrases, pocket_assets and Whisper decoding parameters.
+Changes include package, lifecycle integration, a shared AudioRecord input and JNI adapter.
+OpenAI Whisper Tiny English Q5_1 and whisper.cpp are distributed under the included MIT licenses.
+Pocket TTS and ONNX Runtime notices are included in assets/pocket.

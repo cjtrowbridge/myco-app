@@ -3,7 +3,7 @@ package org.ebe.host;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
-import android.media.MediaRecorder;
+import android.widget.EditText;
 import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
@@ -16,72 +16,87 @@ final class VoiceMemos {
     private final File dir;
     private final HashMap<String,File> posted=new HashMap<>();
     private File draft;
-    private MediaRecorder recorder;
+    private String draftId;
+    private final SpeechInput speech;
+    private final ChatPlayer tts;
     private MediaPlayer player;
     private String playing;
     private boolean active;
 
     VoiceMemos(MainActivity app) {
         this.app=app;
+        recoverMemos(new File(app.draftDir()));
+        speech=new SpeechInput(app);
+        tts=new ChatPlayer(app);
         dir=new File(app.getCacheDir(),"voice-memos");
         dir.mkdirs();
         File[] stale=dir.listFiles();
         if(stale!=null) for(File file:stale) file.delete();
     }
-    private void status(String text){ Mobilegame.action("voice-status",text); }
+
+
+    // Interrupted recordings may lack a final WAV header after process death.
+    static void recoverMemos(File dir){
+        File[] parts=dir.listFiles((parent,name)->name.matches("draft-[0-9a-f]{24}-0[.]wav[.]part"));
+        if(parts==null)return;
+        for(File part:parts){
+            int bytes=(int)part.length()-44;
+            if(bytes<=0){part.delete();continue;}
+            File target=new File(dir,part.getName().replace(".part",""));
+            if(target.exists())continue;
+            try(java.io.RandomAccessFile out=new java.io.RandomAccessFile(part,"rw")){
+                out.write(SpeechInput.header(bytes));
+                part.renameTo(target);
+            }catch(IOException ignored){ /* Leave intact for the next launch. */ }
+        }
+    }
 
     void command(String action){
-        if(action.startsWith("play:")){play(posted.get(action.substring(5)));return;}
-        switch(action){
-            case "record": record(); break;
-            case "stop-record": finish(); break;
-            case "preview": play(draft); break;
-            case "stop-play": stopPlay(); break;
-            case "keep":
-                stopPlay();
-                if(draft!=null && recorder==null){posted.put(draft.getName(),draft);draft=null;}
-                break;
-            case "discard": discard(); break;
-        }
-    }
-
-    private void record(){
-        if(!active || draft!=null || recorder!=null)return;
-        if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-            app.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},42);
+        if(action.startsWith("open:")){
+            speech.leave(false);
+            stopPlay();
+            draftId=action.substring(5);
+            draft=new File(app.draftDir(),"draft-"+draftId+"-0.wav");
             return;
         }
-        stopPlay();
-        try{
-            draft=File.createTempFile("memo-", ".m4a",dir);
-            recorder=new MediaRecorder();
-            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            recorder.setAudioSamplingRate(44100);
-            recorder.setAudioEncodingBitRate(64000);
-            recorder.setOutputFile(draft.getAbsolutePath());
-            recorder.setMaxDuration(120000);
-            recorder.setOnInfoListener((r,what,extra)->{
-                if(r==recorder && what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED)finish();
-            });
-            recorder.setOnErrorListener((r,what,extra)->{
-                if(r==recorder){discard();status("Recording failed. Try again.");}
-            });
-            recorder.prepare();
-            recorder.start();
-            status("Recording…");
-        }catch(IOException | RuntimeException e){discard();status("Cannot record. Check microphone access.");}
-    }
-
-    private void finish(){
-        if(recorder==null)return;
-        try{
-            recorder.stop();
-            recorder.release();
-            recorder=null;
-            Mobilegame.action("voice-ready",draft.getName());
-        }catch(RuntimeException e){discard();status("No audio saved. Try again.");}
+        if(action.startsWith("play:")){play(posted.get(action.substring(5)));return;}
+        switch(action){
+            case "record": case "dictate":
+                if(!active || draft==null)return;
+                stopPlay();
+                if(app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                    app.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},42);
+                    return;
+                }
+                if(action.equals("dictate")){
+                    EditText field=app.postField();
+                    if(field!=null)speech.start(null,field);
+                }else speech.start(draft,null);
+                break;
+            case "stop-record": speech.stop();break;
+            case "read":
+                EditText field=app.postField();
+                if(field!=null)tts.play(tts.playing()?"":field.getText().toString());
+                break;
+            case "preview":play(draft);break;
+            case "leave":case "cancel":case "discard":case "keep":
+                stopPlay();
+                boolean cancel=action.equals("cancel")||action.equals("discard");
+                speech.leave(cancel);
+                if(draft!=null){
+                    File words=new File(draft.getParent(),draft.getName().replace("-0.wav","-1.txt"));
+                    if(cancel){draft.delete();words.delete();}
+                    if(action.equals("keep")){
+                        File saved=new File(dir,draft.getName());
+                        if(draft.renameTo(saved)){
+                            posted.put(saved.getName(),saved);
+                            words.delete();
+                        }else posted.put(draft.getName(),draft);
+                    }
+                    if(!action.equals("discard"))draft=null;
+                }
+                break;
+        }
     }
 
     private void play(File file){
@@ -107,26 +122,36 @@ final class VoiceMemos {
         Toast.makeText(app,"Voice memo unavailable",Toast.LENGTH_SHORT).show();
     }
     private void stopPlay(){
+        tts.play("");
         if(player==null)return;
         player.release();
         player=null;
         playing=null;
         Mobilegame.action("playing","");
     }
-    private void discard(){
-        stopPlay();
-        if(recorder!=null){recorder.release();recorder=null;}
-        if(draft!=null){draft.delete();draft=null;}
-    }
     void resume(){active=true;}
     void pause(){
         active=false;
+        EditText field=app.postField();
+        if(field!=null && draft!=null){
+            try {
+                // Queued game actions may not run until after Activity.resume.
+                Mobilegame.saveDraft(app.draftDir(),draftId,field.getText().toString());
+            } catch(Exception e) {
+                Toast.makeText(app,"Could not save draft",Toast.LENGTH_SHORT).show();
+            }
+        }
         stopPlay();
-        if(recorder!=null){discard();status("Recording interrupted. Try again.");}
+        if(field!=null){
+            speech.leave(false);
+            Mobilegame.action("voice-status","");
+        }else speech.stop();
     }
     void close(){
-        discard();
-        for(File f:posted.values())f.delete();
+        stopPlay();
+        speech.close();
+        tts.close();
+        for(File f:posted.values())if(f.getParentFile().equals(dir))f.delete();
         posted.clear();
     }
 }

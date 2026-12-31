@@ -31,8 +31,9 @@ func TestMemoRequiresPreview(t *testing.T) {
 		t.Fatal("dismissal")
 	}
 	c.Mode = "voice"
+	c.Text = "transcript"
 	c.Memo = "second"
-	if p, ok := c.Publish(); !ok || p.Memo != "second" || p.Line1 != "" || c.Text != "draft" {
+	if p, ok := c.Publish(); !ok || p.Memo != "second" || p.Line1 != "transcript" {
 		t.Fatal("memo and text mixed")
 	}
 }

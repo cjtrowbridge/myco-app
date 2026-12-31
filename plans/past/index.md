@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-02-17-00 | plans/past/2026-12-31-02-00-00_speech-drafts.md | Offline speech and persistent drafts | Android dictation, memos, playback and recovery.
 2026-12-31-01-57-00 | plans/past/2026-12-31-01-56-28_tab-selection.md | Clear tab selection | Check both composers.
 2026-12-31-01-44-00 | plans/past/2026-12-31-01-41-00_composer.md | Post composer and icon | Multiline posts, voice memos and adaptive launcher.
 2026-12-31-01-34-00 | plans/past/2026-12-31-01-30-00_refresh.md | Pull to refresh | Gesture thresholds and retry.

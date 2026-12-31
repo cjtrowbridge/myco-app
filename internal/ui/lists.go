@@ -163,7 +163,8 @@ func (c canvas) stream(x, w, top, bottom int, samples, own []session.Post) {
 			if c.playing == p.Memo {
 				label = "Stop playback"
 			}
-			v.label(label, x+18, y+117, -18, w-36, mint)
+			v.label(label, x+18, y+108, -18, w-36, mint)
+			v.label(p.Line1, x+18, y+150, 15, w-36, white)
 			start, end := max(top, y+68), min(bottom, y+174)
 			if end-start >= 36 {
 				v.button("play:"+p.Memo, label, x, start, w, end-start)

@@ -339,22 +339,22 @@ func (c canvas) tabIcon(i, x, y int) {
 
 // Reserve one common strip above the host's safe bottom edge.
 func (c canvas) toolbar() {
-	slot := min(128, (c.w-48)/4)
-	x, y := (c.w-slot*4)/2, c.h-70
+	slot := min(128, (c.w-48)/5)
+	x, y := (c.w-slot*5)/2, c.h-70
 	for _, layer := range []struct {
 		offset int
 		color  ink
 	}{{3, line}, {0, blue}} {
 		cy := y + 28 + layer.offset
 		c.dot(x+28, cy, 28, layer.color)
-		c.dot(x+4*slot-28, cy, 28, layer.color)
-		c.box(x+28, cy-28, 4*slot-56, 56, layer.color)
+		c.dot(x+5*slot-28, cy, 28, layer.color)
+		c.box(x+28, cy-28, 5*slot-56, 56, layer.color)
 	}
-	for i, id := range []string{"write", "voice", "camera", "video"} {
+	for i, id := range []string{"write", "voice", "camera", "video", "drafts"} {
 		left := x + slot*i
-		label := []string{"Write a post", "Create voice memo", "Open photo camera", "Open video camera"}[i]
+		label := []string{"Write a post", "Create voice memo", "Open photo camera", "Open video camera", "Drafts"}[i]
 		if c.Sync == nil {
-			c.label([]string{"Write", "Voice", "Photo", "Video"}[i], left+slot/2-21, y+34, -15, slot-4, white)
+			c.label([]string{"Write", "Voice", "Photo", "Video", "Drafts"}[i], left+slot/2-21, y+34, -15, slot-4, white)
 		}
 		if i > 0 {
 			c.box(left, y+13, 1, 30, muted)
@@ -362,7 +362,7 @@ func (c canvas) toolbar() {
 		c.button(id, label, left, y, slot, 56)
 	}
 	if c.cameraNotice {
-		c.box(x, y-38, slot*4, 34, panel)
-		c.label("Camera available on Android", x+12, y-15, 15, slot*4-18, white)
+		c.box(x, y-38, slot*5, 34, panel)
+		c.label("Camera available on Android", x+12, y-15, 15, slot*5-18, white)
 	}
 }

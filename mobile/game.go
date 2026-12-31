@@ -2,6 +2,7 @@
 package mobilegame
 
 import (
+	"github.com/cjtrowbridge/myco-app/internal/session"
 	"github.com/cjtrowbridge/myco-app/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/mobile"
@@ -9,6 +10,7 @@ import (
 )
 
 type Host interface {
+	DraftDir() string
 	Voice(command string)
 	PullOffset(height int)
 	PullEnabled(enabled bool)
@@ -22,6 +24,7 @@ var game *ui.Game
 
 func Start(host Host) {
 	game = ui.NewGame()
+	game.SetDraftDir(host.DraftDir())
 	game.Sync = func(list []ui.Control, w, h int) {
 		field := ""
 		for _, b := range list {
@@ -51,3 +54,8 @@ func Action(id, text string) {
 }
 
 func RequestFrame() { ebiten.ScheduleFrame() }
+
+// SaveDraft runs before suspension without accessing the game loop.
+func SaveDraft(dir, id, text string) error {
+	return session.DraftStore(dir).SaveText(id, text)
+}

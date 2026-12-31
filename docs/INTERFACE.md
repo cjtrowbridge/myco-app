@@ -13,7 +13,7 @@ Keep a compact top strip in a fixed order. Use stable internal IDs independent o
 | `profile` | 🍄 My Profile | See my profile and create a post | Profile, posts, drafts, media → selection or editor |
 | `settings` | ⚙ Settings | Control this device | Categories → controls |
 
-**Local sample controls.** Swipe left to advance one tab or right to return. Stop at either end and keep taps available. Both Chats and Feed have 🔍 search and 🗄️ sorting and filtering. Toggle the order or cycle the category. Closing search clears its query. Each list keeps its own selection. In a conversation, type directly in the composer and tap Send on its right. Messages stay in memory for that conversation.
+**Local sample controls.** Swipe left to advance one tab or right to return. Stop at either end. Ignore a gesture begun before the preceding swipe has drawn. A later tap must never trigger a queued swipe. Keep development labels out of visible and accessible control names. Both Chats and Feed have 🔍 search and 🗄️ sorting and filtering. Toggle the order or cycle the category. Closing search clears its query. Each list keeps its own selection. In a conversation, type directly in the composer and tap Send on its right. Messages stay in memory for that conversation.
 
 Float a shared toolbar above the bottom safe edge and keyboard. Space 📝, 📷 and 📹 equally. Write opens a local profile composer. Tap Write again to put the draft away or Post to add it to My Profile. Android delegates photo and video to the device camera. No capture returns to Myco yet. Local posts and messages expire with the sample session.
 
@@ -165,7 +165,7 @@ First flowers · Published locally
                Announcement pending
 ```
 
-Show display name, avatar, biography, public identifier, publication history and a prominent Create post action. Explain the public fields before saving. Offer a shareable public identity with selectable text and an optional QR representation. A private contact invitation is a different action. Keep drafts and private details out of public previews and profile sharing.
+Scroll the heading, photo, name, biography and posts together under the tab strip. Keep the active composer above the bottom toolbar. Show display name, avatar, biography, public identifier, publication history and a prominent Create post action. Explain the public fields before saving. Offer a shareable public identity with selectable text and an optional QR representation. A private contact invitation is a different action. Keep drafts and private details out of public previews and profile sharing.
 
 **Create.** Choose the author if necessary. Show “Public post” and where it will appear. Support short text or a titled article, media, alt text, captions, warnings, optional supported feed styling, a saveable draft and a reader preview. Announce size, unmet limits and excluded items. Require deliberate Publish and explain that recipients can retain copies after retraction. A failed attempt preserves the draft. If committed locally, show the publication and its announcement state without encouraging duplicate submission.
 

@@ -233,7 +233,7 @@ done:
 			}
 		} else {
 			_, pos := ebiten.TouchPosition(g.dragID)
-			if g.startY >= 172 && g.startY < g.h-80 {
+			if (g.startY >= 172 || g.Tab == session.Profile && g.startY >= 114) && g.startY < g.h-80 {
 				g.scroll(g.dragY - pos/2)
 			}
 			g.dragY = pos / 2

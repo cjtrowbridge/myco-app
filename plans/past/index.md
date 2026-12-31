@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-01-29-00 | plans/past/2026-12-31-01-27-00_swipes.md | Finish one swipe before accepting another | Android gestures, profile scrolling and labels.
 2026-12-31-01-21-00 | plans/past/2026-12-31-01-13-09_shell.md | Local shell interactions | Exercise local chat and feed controls.
 2026-12-31-01-06-00 | plans/past/2026-12-31-01-04-09_android-directory.md | Deliver Android builds from main | Verify direct APK delivery.
 2026-12-31-00-23-00 | plans/past/2026-12-30-23-49-50_first-myco-build.md | Rename the Go module and build the first Myco shell | Complete the A00 build gate and prove A01 tab navigation and restoration with labeled local samples.

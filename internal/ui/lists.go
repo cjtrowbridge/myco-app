@@ -113,29 +113,38 @@ var profileSamples = []post{
 }
 
 func (c canvas) profile(x, w int) {
-	c.label("My Profile", x, 158, -28, w, white)
-	c.mark(x, 178, 68)
-	c.label("Rowan", x+82, 205, -21, w-82, white)
-	c.label("Collector of small forest stories.", x+82, 231, 14, w-82, muted)
-	top := 262
+	bottom := c.h - 80
 	if c.writing {
-		c.field("post-text", c.postDraft, "Write a post", x, top, w-82)
-		c.box(x+w-74, top, 74, 56, blue)
-		c.label("Post", x+w-54, top+35, -16, 51, white)
-		c.button("publish", "Post to profile", x+w-74, top, 74, 56)
-		top += 68
+		y := bottom - 60
+		c.field("post-text", c.postDraft, "Write a post", x, y, w-82)
+		c.box(x+w-74, y, 74, 56, blue)
+		c.label("Post", x+w-54, y+35, -16, 51, white)
+		c.button("publish", "Post to profile", x+w-74, y, 74, 56)
+		bottom -= 68
 	}
-	c.stream(x, w, top, profileSamples, c.mine)
+	c.stream(x, w, 114, bottom, profileSamples, c.mine)
 }
 
 func (c canvas) feed(x, w int) {
-	c.stream(x, w, c.heading("Feed", x, w), posts, nil)
+	c.stream(x, w, c.heading("Feed", x, w), c.h-80, posts, nil)
 }
 
-func (c canvas) stream(x, w, top int, samples, own []post) {
+func (c canvas) stream(x, w, top, bottom int, samples, own []post) {
 	l := &c.Lists[c.Tab]
-	bottom := c.h - 80
 	v := canvas{c.Game, c.dst.SubImage(image.Rect(x*2, top*2, (x+w)*2, bottom*2)).(*ebiten.Image)}
+	first := top
+	if c.Tab == session.Profile {
+		first += 148
+		// Clamp before painting when the keyboard closes or the window grows.
+		l.Scroll = min(l.Scroll, max(0, first+(len(samples)+len(own))*194-bottom))
+		y := top - l.Scroll
+		if y+148 > top {
+			v.label("My Profile", x, y+44, -28, w, white)
+			v.mark(x, y+64, 68)
+			v.label("Rowan", x+82, y+91, -21, w-82, white)
+			v.label("Collector of small forest stories.", x+82, y+117, 14, w-82, muted)
+		}
+	}
 	count := 0
 	for i := 0; i < len(samples)+len(own); i++ {
 		var p post
@@ -151,7 +160,7 @@ func (c canvas) stream(x, w, top int, samples, own []post) {
 		if (l.Query != "" || l.Filter != 0) && !l.Matches(p.kind, p.author+" "+p.title+" "+p.line1+" "+p.line2) {
 			continue
 		}
-		y := top + count*194 - l.Scroll
+		y := first + count*194 - l.Scroll
 		count++
 		if y+182 < top || y >= bottom {
 			continue
@@ -169,7 +178,7 @@ func (c canvas) stream(x, w, top int, samples, own []post) {
 		v.label(p.line1, x+16, y+127, 15, w-30, white)
 		v.label(p.line2, x+16, y+153, 15, w-30, white)
 	}
-	c.scrollLimit = max(0, top+count*194-bottom)
+	c.scrollLimit = max(0, first+count*194-bottom)
 	l.Scroll = min(l.Scroll, c.scrollLimit)
 	if count == 0 {
 		c.label("No matching posts", x, top+34, 16, w, muted)

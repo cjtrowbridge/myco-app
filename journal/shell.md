@@ -5,3 +5,9 @@ The Android 13 Pixel 4a ran the local sample. Build 63018980 replaced the modal 
 The first vertical drag after a tab swipe sometimes failed on the toolbar candidate. Ebitengine 2.9.9 ignores Android CANCEL in its touch map. The game view now receives UP for a cancelled single touch. Native controls retain CANCEL. On build 63019211, swipe from Chats to Feed and immediately drag up, then repeat for My Profile. Both lists moved on the first drag. Swipe across Fern’s row and return. The row stayed closed. Open Fern, type directly, tap Send and observe one outgoing bubble, an empty field and the toolbar above the keyboard.
 
 The canonical verification passed all five feasible artifacts and the session tests including blank and duplicate sends. Signed arm64 APK size was 4,936,235 bytes, up 69,632 from the pre-change build. SHA-256 was 5440cfdc7b4fae06729add0fe8698f5b43ba0702672355d68adb082295304e83. This covers a portrait local sample. Long text can be ellipsized. Full accessibility, other devices and remote delivery remain open.
+
+## Rapid input and profile scrolling
+
+Build 63019639 removed demo labels and added a check for UI copy. Android suppresses gestures begun while a swipe awaits a draw acknowledgment. It requests frames until that acknowledgment. Idle rendering stays on demand.
+
+Build 63019693 passed ten Python checks, Go verification and all five feasible targets. On the Pixel 4a, two quick 35 ms left swipes from Chats reached Profile. A neutral tap left the screen pixel-identical. The original occasional delayed transition did not reproduce reliably before the change, so timing on other phones remains open. Dragging the avatar moved the heading and posts together. Scrolling to the last card, switching to Feed and returning preserved the same screen. Dragging down restored the header. The post editor stayed visible above the toolbar and keyboard. Signed APK size remained 4,936,235 bytes.

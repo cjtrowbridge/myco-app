@@ -47,7 +47,7 @@ If sections disagree, identify which document owns the question. Correct that so
 
 ## Delivery after verification
 
-The owner authorizes and requests a GitHub push after every newly verified Myco build. Commit the verified source, tests and relevant documentation, then push to `origin/main` and compare the remote commit with local HEAD before reporting completion. Preserve unrelated work. If the push fails, report the blocker and retain the local commit. Never force push. Do not claim more platform coverage than the recorded checks establish.
+The owner authorizes and requests a GitHub push after every newly verified Myco build. Commit the verified source, tests, relevant documentation and the signed Android build at `releases/android/arm64/app/latest.apk` when verified together, then push to `origin/main` and compare the remote commit with local HEAD before reporting completion. Preserve unrelated work. If the push fails, report the blocker and retain the local commit. Keep signing keys private. Use the tracked directory for distribution. Do not create a GitHub Release. Never force push. Do not claim more platform coverage than the recorded checks establish.
 
 ## Repository and build boundaries
 

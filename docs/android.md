@@ -12,13 +12,13 @@ The launcher and app use the same transparent 192 px PNG from [the SVG master](.
 
 ## Development updates
 
-This repo currently builds **only a development APK**. On a cold launch, on entering Settings and on manual Check for updates, the Android activity checks the latest public GitHub Release for `cjtrowbridge/myco-app`. Concurrent checks share a request. The UI stays usable during a check. A missing release or unavailable service leaves the installed app in place. GitHub can observe a direct HTTPS request, including IP and timing. This is a development-only network exception. Exclude this updater and its permissions from a future onion-only distribution.
+Myco checks the [signed development APK](https://raw.githubusercontent.com/cjtrowbridge/myco-app/main/releases/android/arm64/app/latest.apk) on cold launch, entering Settings and manual Check for updates. Each check downloads the full APK in the background, including on metered networks. Concurrent checks share a request. GitHub can observe IP and timing. This direct HTTPS connection is a development-only exception. Exclude the updater and its permissions from a future onion-only distribution.
 
-The debug packager chooses a new version code from seconds since 2025-01-01 UTC or the previous local code plus one, whichever is higher. Preserve the original ignored signing key. The local counter is under `.tools/android-version`. Check that the candidate is newer than the installed and published versions when changing machines.
+The debug packager chooses the higher of seconds since 2025-01-01 UTC and the previous local code plus one. Preserve the ignored signing key and local counter at `.tools/android-version`. Check that the version advances when changing machines.
 
-When publishing is authorized, use the build driver's printed asset name `myco-<versionCode>.apk` for the signed arm64 `latest.apk`. Use one such asset on the latest stable GitHub Release. The updater reads the GitHub asset size and SHA-256 digest. A push to main alone does not distribute an APK. Do not upload the signing key or a private access token.
+After verification, commit `releases/android/arm64/app/latest.apk` with the source and push to main. Compare the raw file with the verified APK. Keep keys private. Older clients that check GitHub Releases need one manual upgrade to switch channels.
 
-The app prompts before a transfer. If Android requires permission to install from this source, return after granting it and check again. A candidate must be at most 64 MiB, match the expected size and digest, carry the installed package and signer and have the advertised higher code. Android handles installation after a read-only file grant and user confirmation. Reject an invalid candidate. Verify each of these failure cases, cancellation and retained state across a real installer handoff before making a release claim.
+The updater limits downloads to 64 MiB and compares SHA-256 with the installed APK. A changed file must carry the installed package and signer and a higher version code. Myco prompts before opening the Android installer with a read-only grant. If Android requests install permission, grant it and check again. Test rejection, cancellation and retained state across an installer handoff before claiming upgrade qualification.
 
 ## Camera and system clearance
 

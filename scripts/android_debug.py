@@ -104,4 +104,4 @@ def package(output, env):
             shutil.copyfile(signed, candidate)
             candidate.replace(output)
         counter.write_text(str(version))
-        print(f"GitHub development asset name: myco-{version}.apk")
+        print(f"Android development build {version} at {output}")
